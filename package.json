@@ -9,12 +9,13 @@
     "dev": "next dev",
     "build": "next build",
     "serve:out": "node scripts/serve-out.mjs",
-    "lint": "eslint",
+    "lint": "eslint --cache --cache-location node_modules/.cache/eslint/",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:browser": "playwright test"
   },
   "dependencies": {
+    "@fontsource/lilita-one": "^5.3.1",
     "motion": "^12",
     "next": "16.5.3",
     "onnxruntime-web": "1.27.0",
