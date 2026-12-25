@@ -2,6 +2,14 @@
 
 Newest first. Written for the person who owns Shoebox, not for programmers.
 
+## Step 1.2: What the page will look like
+**What changed:** Your direction is written down, and the page is designed: a winter table with three clear places, Drop, Make and Send, each a dashed outline that fills with real paper. Every colour set, size, movement and word is decided.
+**Why:** You asked for minimal, premium and wintry, with clear separation.
+**See it:** docs/design/DESIGN.md
+**Files:** docs/design/, src/styles/tokens.css, package.json
+**Checked:** All 13 text colour pairs are readable in all 8 colour sets, by script. Seven layouts were mocked up and looked at. No reference sites were seen, because Chrome would not answer.
+**Made by:** art-director, lead
+
 ## Step 1.1: Tests that guard the photo, before there is a page
 **What changed:** The site now has its full set of security headers, and 60 checks covering nine privacy promises. Also a first draft of the plain-words privacy page, and a small server for looking at the original version.
 **Why:** "Your photo stays on this device" should be something we prove, not something we say.

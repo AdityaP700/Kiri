@@ -1,0 +1,326 @@
+/* Shoebox tokens. Explained in docs/design/DESIGN.md.
+   Import once from globals.css. Put data-hue on <html>; it also works on any part of the page,
+   so one shelf box can wear its own colours. Holly is the default and must stay first. */
+
+/* ---- 1. Same for every colour set ---- */
+:root {
+  color-scheme: light;
+
+  /* Type. Lilita One: h1, h2, wordmark only. Averia Sans Libre: everything else. */
+  --font-cut: "Lilita One", "Arial Rounded MT Bold", Impact, sans-serif;
+  --font-hand: "Averia Sans Libre", "Trebuchet MS", system-ui, sans-serif;
+  --text-h1: 32px;      --lead-h1: 34px;
+  --text-h2: 30px;      --lead-h2: 32px;
+  --text-mark: 22px;    --lead-mark: 24px;
+  --text-big: 20px;     --lead-big: 26px;
+  --text-body: 17px;    --lead-body: 25px;
+  --text-button: 18px;  --lead-button: 22px;
+  --text-small: 15px;   --lead-small: 20px;
+  --text-tab: 16px;     --lead-tab: 20px;
+
+  /* Space */
+  --s-1: 4px;  --s-2: 8px;  --s-3: 12px; --s-4: 16px;
+  --s-5: 24px; --s-6: 32px; --s-7: 48px; --s-8: 72px;
+  --page-x: 16px;
+  --section-y: 88px;
+  --touch: 44px;
+
+  /* Paper */
+  --r-sheet: 6px;   /* tray, cards, the rim of the box */
+  --r-tile: 4px;    /* choices */
+  --r-print: 2px;   /* photo prints */
+  --edge-lit: inset 1px 1px 0 rgba(255, 255, 255, .5);
+  --edge-line: rgba(20, 5, 15, .12);
+  --outline-w: 2px; --outline-style: dashed;   /* an empty place on the table */
+
+  /* Shadows: hard-edged, light from the top left, always 7 across to 10 down */
+  --shade: 20, 5, 15;
+  --shadow-flat: 2px 3px 0 rgba(var(--shade), .2);
+  --shadow-lifted: 5px 7px 0 rgba(var(--shade), .22);
+  --shadow-held: 11px 16px 0 rgba(var(--shade), .2);
+  /* The same three for cut shapes: filter: var(--cut-flat) */
+  --cut-flat: drop-shadow(2px 3px 0 rgba(var(--shade), .2));
+  --cut-lifted: drop-shadow(5px 7px 0 rgba(var(--shade), .22));
+  --cut-held: drop-shadow(11px 16px 0 rgba(var(--shade), .2));
+  /* How far the thing itself moves towards the light at each height */
+  --rise-flat: 0px, 0px;
+  --rise-lifted: -2px, -3px;
+  --rise-held: -5px, -8px;
+
+  /* Snow and trouble */
+  --snow: #fffdf6;
+  --snow-shade: #dfe8ea;
+  --snow-ink: #17323f;
+  --coal: #2b1420;
+  --carrot: #e8762c;
+  --trouble: #9c1420;
+
+  /* Focus ring. Its colour is in part 3. */
+  --focus-w: 3px;
+  --focus-gap: 3px;
+
+  /* Time */
+  --t-press: 90ms;
+  --t-quick: 160ms;
+  --t-move: 260ms;
+  --t-table: 500ms;
+  --t-fly: 460ms;
+  --ease-paper: cubic-bezier(.2, .8, .3, 1);
+  --ease-fall: cubic-bezier(.5, 0, .9, .5);
+
+  /* Layers */
+  --z-snow: 0; --z-place: 1; --z-box: 2; --z-seal: 3; --z-bench: 4;
+  --z-print: 5; --z-snowman: 3; --z-held: 20;
+
+  /* Hero measures, phone */
+  --head-h: 52px;
+  --bench-h: 296px;
+  --strip-h: 72px;
+  --stage-h: max(240px, min(calc(100vw * .882), calc(100svh - 440px)));      /* before their photo */
+  --stage-h-mine: max(240px, calc(100svh - var(--head-h) - var(--bench-h) - var(--strip-h)));
+}
+
+@media (min-width: 1200px) {
+  :root {
+    --text-h1: 50px;    --lead-h1: 50px;
+    --text-h2: 44px;    --lead-h2: 46px;
+    --text-mark: 28px;  --lead-mark: 30px;
+    --text-big: 22px;   --lead-big: 30px;
+    --page-x: 48px;
+    --section-y: 136px;
+    --col-drop: 280px;
+    --col-tools: 304px;
+    --place-a-h: 520px;
+    --place-b-h: 112px;
+  }
+}
+
+/* ---- 2. Eight colour sets ----
+   table, go, quiet: things lying on the table.  paper: the tray, cards, prints, tags.
+   go on paper is its own pair, because in Holly the table's button is the paper colour. */
+:root,
+[data-hue="holly"] {
+  --table: #b51f2e;
+  --table-ink: #fff3df;
+  --go: #fff3df;
+  --go-ink: #8a1522;
+  --quiet: #96182a;
+  --quiet-ink: #fff3df;
+  --paper: #fff3df;
+  --paper-2: #fbe1d0;
+  --paper-3: #f6c8bb;
+  --paper-ink: #0d3a2a;
+  --paper-ink-2: #3d5f4e;
+  --paper-go: #1f6b4c;
+  --paper-go-ink: #fff3df;
+  --box-out: #1f6b4c;
+  --box-out-2: #17553c;
+  --box-print: #d8404a;
+  --box-wall: #134d38;
+  --bit-1: #ffd166;
+  --bit-2: #f25f5c;
+  --bit-3: #fff3df;
+  --bit-4: #7bc8a4;
+  --bit-5: #e8b04a;
+}
+
+[data-hue="marigold"] {
+  --table: #ffb31a;
+  --table-ink: #3d0b2f;
+  --go: #b81250;
+  --go-ink: #ffffff;
+  --quiet: #ffd27a;
+  --quiet-ink: #3d0b2f;
+  --paper: #ffe7bf;
+  --paper-2: #fed9ba;
+  --paper-3: #fbc5b3;
+  --paper-ink: #46113a;
+  --paper-ink-2: #6b3c55;
+  --paper-go: #b81250;
+  --paper-go-ink: #ffffff;
+  --box-out: #d3195c;
+  --box-out-2: #b81250;
+  --box-print: #f0598f;
+  --box-wall: #5e1a4d;
+  --bit-1: #ffb31a;
+  --bit-2: #ff5a4e;
+  --bit-3: #17a398;
+  --bit-4: #fff3dc;
+  --bit-5: #f0598f;
+}
+
+[data-hue="sky"] {
+  --table: #a5d8ee;
+  --table-ink: #17323f;
+  --go: #17323f;
+  --go-ink: #ffffff;
+  --quiet: #c9e9f6;
+  --quiet-ink: #17323f;
+  --paper: #fffaf0;
+  --paper-2: #fff3e8;
+  --paper-3: #ffe9dd;
+  --paper-ink: #17323f;
+  --paper-ink-2: #455a62;
+  --paper-go: #17323f;
+  --paper-go-ink: #ffffff;
+  --box-out: #ff8a70;
+  --box-out-2: #f07458;
+  --box-print: #ffb3a1;
+  --box-wall: #3d7f9c;
+  --bit-1: #ff8a70;
+  --bit-2: #fffaf0;
+  --bit-3: #ffd166;
+  --bit-4: #3d7f9c;
+  --bit-5: #f06a50;
+}
+
+[data-hue="plum"] {
+  --table: #3b1d5e;
+  --table-ink: #ffe9f3;
+  --go: #ff9ec4;
+  --go-ink: #3b1d5e;
+  --quiet: #52307c;
+  --quiet-ink: #ffe9f3;
+  --paper: #fff0f6;
+  --paper-2: #f8e6f4;
+  --paper-3: #eed8f1;
+  --paper-ink: #1b0a30;
+  --paper-ink-2: #493858;
+  --paper-go: #3b1d5e;
+  --paper-go-ink: #ffe9f3;
+  --box-out: #ff9ec4;
+  --box-out-2: #ee82ad;
+  --box-print: #b78be0;
+  --box-wall: #24103d;
+  --bit-1: #ff9ec4;
+  --bit-2: #ffd166;
+  --bit-3: #b78be0;
+  --bit-4: #fff0f6;
+  --bit-5: #7de0d0;
+}
+
+[data-hue="peacock"] {
+  --table: #0f7565;
+  --table-ink: #fff6e0;
+  --go: #ffcf4a;
+  --go-ink: #0a3b33;
+  --quiet: #0c6154;
+  --quiet-ink: #fff6e0;
+  --paper: #fff6e0;
+  --paper-2: #fee9d3;
+  --paper-3: #fbd7c0;
+  --paper-ink: #073830;
+  --paper-ink-2: #395e53;
+  --paper-go: #0f7565;
+  --paper-go-ink: #fff6e0;
+  --box-out: #ffcf4a;
+  --box-out-2: #eeb92c;
+  --box-print: #f0735a;
+  --box-wall: #0a4a40;
+  --bit-1: #ffcf4a;
+  --bit-2: #f0735a;
+  --bit-3: #fff6e0;
+  --bit-4: #58c9b9;
+  --bit-5: #f4a03a;
+}
+
+[data-hue="rose"] {
+  --table: #f7b7c6;
+  --table-ink: #4a1230;
+  --go: #a81e4f;
+  --go-ink: #ffffff;
+  --quiet: #fbd3dc;
+  --quiet-ink: #4a1230;
+  --paper: #fff4ee;
+  --paper-2: #fde9e7;
+  --paper-3: #fadbdd;
+  --paper-ink: #641636;
+  --paper-ink-2: #83425b;
+  --paper-go: #a81e4f;
+  --paper-go-ink: #ffffff;
+  --box-out: #a81e4f;
+  --box-out-2: #8f1742;
+  --box-print: #e98aa6;
+  --box-wall: #7d1f45;
+  --bit-1: #a81e4f;
+  --bit-2: #ffd9a0;
+  --bit-3: #fff4ee;
+  --bit-4: #e2607f;
+  --bit-5: #6f9f8a;
+}
+
+[data-hue="cobalt"] {
+  --table: #1f4fd1;
+  --table-ink: #ffffff;
+  --go: #ffd34d;
+  --go-ink: #10296b;
+  --quiet: #1a43b4;
+  --quiet-ink: #ffffff;
+  --paper: #fff3e0;
+  --paper-2: #f2eae2;
+  --paper-3: #e0dee4;
+  --paper-ink: #0d2463;
+  --paper-ink-2: #3d4d7c;
+  --paper-go: #1f4fd1;
+  --paper-go-ink: #ffffff;
+  --box-out: #ff6b4a;
+  --box-out-2: #ec5535;
+  --box-print: #7d9cf0;
+  --box-wall: #12307f;
+  --bit-1: #ff6b4a;
+  --bit-2: #ffd34d;
+  --bit-3: #fff3e0;
+  --bit-4: #7d9cf0;
+  --bit-5: #ff9f8a;
+}
+
+[data-hue="kraft"] {
+  --table: #d9b384;
+  --table-ink: #3a2313;
+  --go: #3a2313;
+  --go-ink: #fff3e0;
+  --quiet: #e7cba6;
+  --quiet-ink: #3a2313;
+  --paper: #fffaf0;
+  --paper-2: #f9e8dd;
+  --paper-3: #f0cfc1;
+  --paper-ink: #573a20;
+  --paper-ink-2: #79604a;
+  --paper-go: #3a2313;
+  --paper-go-ink: #fff3e0;
+  --box-out: #b98850;
+  --box-out-2: #a87840;
+  --box-print: #c2452d;
+  --box-wall: #6e4a2a;
+  --bit-1: #c2452d;
+  --bit-2: #fffaf0;
+  --bit-3: #e0a23a;
+  --bit-4: #4f7d6b;
+  --bit-5: #8a5a30;
+}
+
+/* ---- 3. Worked out from the set, so a part with its own data-hue gets its own ---- */
+:root,
+[data-hue] {
+  --focus: var(--table-ink);
+  --place-line: color-mix(in srgb, var(--table-ink) 45%, transparent);
+}
+
+/* Anything lying on the tray, a card, a print or the snow */
+.on-paper {
+  --focus: var(--paper-ink);
+  color: var(--paper-ink);
+}
+
+/* ---- 4. Less movement ---- */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --t-press: 1ms;
+    --t-quick: 120ms;
+    --t-move: 120ms;
+    --t-table: 1ms;
+    --t-fly: 120ms;
+    --rise-lifted: 0px, 0px;
+    --rise-held: 0px, 0px;
+  }
+}

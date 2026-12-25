@@ -15,6 +15,7 @@
     "test:browser": "playwright test"
   },
   "dependencies": {
+    "@fontsource/averia-sans-libre": "^5.3.1",
     "@fontsource/lilita-one": "^5.3.1",
     "motion": "^12",
     "next": "16.5.3",
