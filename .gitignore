@@ -4,3 +4,14 @@
 /.next/
 /out/
 /_scaffold/
+/coverage
+/test-results/
+/playwright-report/
+/.tmp/
+.DS_Store
+*.pem
+npm-debug.log*
+.env*
+*.tsbuildinfo
+next-env.d.ts
+.claude/settings.local.json

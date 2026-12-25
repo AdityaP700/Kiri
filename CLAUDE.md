@@ -15,3 +15,5 @@ A photo becomes a pop-up paper scene in an origami box. One landing page, Next.j
 
 ## Licences
 Depth Anything V2 Small: Apache-2.0 (`reference/model-licence.txt`), int8 ONNX build from onnx-community. ONNX Runtime Web 1.27.0: MIT. Sample photos: boats and Dust Bowl home from Getty Open Content; coffee by Rachel Michetti, CC0.
+
+@AGENTS.md
