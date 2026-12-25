@@ -2,6 +2,22 @@
 
 Newest first. Written for the person who owns Shoebox, not for programmers.
 
+## Step 1.1: Tests that guard the photo, before there is a page
+**What changed:** The site now has its full set of security headers, and 60 checks covering nine privacy promises. Also a first draft of the plain-words privacy page, and a small server for looking at the original version.
+**Why:** "Your photo stays on this device" should be something we prove, not something we say.
+**See it:** `npx playwright test tests/privacy --project=phone --workers=1` after a build. `node scripts/serve-reference.mjs` shows the original at http://localhost:5173.
+**Files:** security-headers.json, tests/privacy/, docs/PRIVACY.md, scripts/serve-reference.mjs
+**Checked:** The 11 header and tool checks pass. The checks that need a page are red, on purpose, until there is one. The original version saved the photo for a moment before asking for phone tilt: that is not being carried over.
+**Made by:** privacy-guard, lead
+
+## Step 0.5: Shared names for everyone
+**What changed:** One page of house rules, and the names the page and the tests both use.
+**Why:** Tests and page are written at the same time, so they must agree first.
+**See it:** docs/handoff/0-lead-to-all.md
+**Files:** docs/handoff/0-lead-to-all.md, package.json
+**Checked:** Read through.
+**Made by:** lead
+
 ## Step 0.4: The agreement between page and engine
 **What changed:** Wrote down exactly what the drawing engine offers and how the page asks for it.
 **Why:** The page and the engine can now be built at the same time without surprises.
