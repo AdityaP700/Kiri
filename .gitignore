@@ -1,0 +1,6 @@
+# study screenshots of other people's work, never shipped
+/docs/design/shots/
+/node_modules
+/.next/
+/out/
+/_scaffold/

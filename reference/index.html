@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Shoebox photo cards</title>
+<meta name="claude:search" content="A toy that turns a photo into a pop-up paper scene inside a small folded box. Add a photo, choose how the paper folds open, its pattern and colour, what hangs inside and how the layers stand, or press Surprise me, then tilt it with the mouse, a finger or the phone and save a short clip. Bright flat paper colours. Also known as a paper diorama, tunnel book, pop-up greeting card or 3D parallax photo maker.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@500;700&family=Lilita+One&display=swap">
+<style>
+:root{color-scheme:light;--bg:#ffb31a;--ink:#3d0b2f;--go:#d3195c;--goink:#fff;--soft:#ffd27a}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+html{background:var(--bg)}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.5 Figtree,system-ui,sans-serif;transition:background .4s,color .4s;overflow-x:clip}
+main{min-height:100%;display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,380px);gap:8px clamp(16px,4vw,56px);align-items:center;max-width:1180px;margin:auto;padding:0 clamp(16px,3vw,40px)}#panel{padding-block:20px}
+#stage{position:sticky;top:0;align-self:start;height:100vh;display:grid;place-items:center;touch-action:pan-y}
+#view{display:block;width:auto;height:auto;max-width:100%;max-height:calc(100vh - 32px);cursor:grab}
+h1{font:400 clamp(40px,6vw,60px)/1 "Lilita One",Figtree,sans-serif;margin:0 0 8px}
+p{margin:0}
+form{display:grid;gap:14px;margin-top:16px}
+button,.pick{font:700 16px/1.2 Figtree,system-ui,sans-serif;min-height:48px;padding:12px 18px;border:0;border-radius:6px;background:var(--soft);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;text-align:center}
+.pick,.go{background:var(--go);color:var(--goink);width:100%}
+button:hover,.pick:hover{filter:brightness(1.05)}
+button:disabled{opacity:.55;cursor:default}
+:focus-visible,#file:focus-visible+.pick{outline:3px solid var(--ink);outline-offset:3px}
+#file{position:absolute;opacity:0;width:1px;height:1px}
+legend,.lab{font-weight:700;padding:0;margin-bottom:6px;display:block}
+fieldset{border:0;padding:0;margin:0 0 14px}
+.set{display:flex;gap:6px;flex-wrap:wrap}
+.set button{min-height:44px;padding:8px 13px;font-size:15px}
+.set button[aria-pressed=true],#tabs button[aria-selected=true]{background:var(--ink);color:var(--bg)}
+#acts{position:sticky;bottom:0;background:var(--bg);padding-block:10px;z-index:1}#words{margin-top:14px}
+#tabs{display:flex;gap:4px;margin-bottom:12px}
+#tabs button{flex:1 1 auto;padding:10px 6px;font-size:15px;min-height:44px}
+#pane{min-height:300px}
+.folds{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.folds button{flex-direction:column;gap:4px;padding:6px 4px 8px;font-size:14px;justify-content:start}
+.folds canvas{width:100%;height:auto;display:block;border-radius:4px;background:var(--bg)}
+.hues{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.hues button{flex-direction:column;gap:5px;padding:7px 4px;font-size:14px}
+.hues i{display:flex;width:100%;height:42px;border-radius:4px;overflow:hidden}.hues b{flex:1}
+input[type=range]{width:100%;height:44px;margin:0;accent-color:var(--ink);background:none}
+#line{width:100%;font:500 16px/1.3 Figtree,system-ui,sans-serif;min-height:48px;padding:10px 12px;border:0;border-radius:6px;background:#fffaf0;color:#2b1420}
+.row{display:flex;gap:8px;flex-wrap:wrap}.row button{flex:1 1 130px}
+#say{min-height:24px;font-weight:700}
+#bar{height:8px;border-radius:4px;background:var(--soft);overflow:hidden;margin-top:6px}
+#bar i{display:block;height:100%;width:0;background:var(--ink)}
+.small{font-size:14px}
+dialog{border:0;border-radius:10px;padding:18px;background:#fffaf0;color:#2b1420;width:min(420px,calc(100vw - 32px));max-height:calc(100vh - 24px)}
+dialog::backdrop{background:#2b1420b8}
+dialog video{display:block;width:100%;max-height:58vh;border-radius:6px;background:#000}
+dialog .row{margin-top:14px}dialog button{background:#f1dfc6;color:#2b1420}dialog .go{background:#d3195c;color:#fff}
+[hidden]{display:none!important}
+@media(max-width:760px){html,body{height:auto}main{grid-template-columns:minmax(0,1fr);padding-top:14px;gap:10px;align-items:start}#stage{height:auto;z-index:2;background:var(--bg);margin-inline:-16px;padding:4px 16px}#view{max-height:44vh}#pane{min-height:0}h1{font-size:38px;margin:0}#panel{display:contents}header{order:-1}form{margin-top:4px}}
+</style></head>
+<body>
+<main>
+  <div id="stage"><canvas id="view" width="1080" height="1000" role="img" aria-label="A photo standing as paper cut-outs inside a folded box"></canvas></div>
+  <div id="panel">
+    <header><h1>Shoebox</h1><p>Your photo, folded into a little paper world.</p></header>
+    <form id="form">
+      <div><input id="file" type="file" accept="image/*"><label class="pick" for="file">Add a photo</label>
+        <p id="hint" class="small" style="margin-top:8px">Photos stay on this device and are never saved or sent. The first one also downloads a helper of about 41 MB, once.</p>
+        <div id="busy" hidden><p id="say" role="status"></p><div id="bar"><i></i></div></div></div>
+      <div class="row"><button type="button" id="surprise">Surprise me</button><button type="button" id="undo" disabled>Undo</button></div>
+      <div>
+        <div id="tabs" role="tablist" aria-label="Customise the box"></div>
+        <div id="pane" role="tabpanel" tabindex="-1"></div>
+      </div>
+      <div id="words"><label class="lab" for="line">Message</label><input id="line" type="text" maxlength="34" autocomplete="off"></div>
+      <div class="row" id="acts"><button type="button" id="film" class="go">Make a clip</button><button type="button" id="again">Fold and open</button></div>
+      <div class="row"><button type="button" id="tilt" hidden>Tilt with phone</button></div>
+      <p id="credit" class="small"></p>
+    </form>
+  </div>
+</main>
+<dialog id="done" aria-label="Your clip"><video id="clip" playsinline muted loop autoplay controls></video><p id="clipnote" class="small" style="margin-top:10px"></p>
+  <div class="row"><button type="button" class="go" id="send">Share</button><button type="button" class="go" id="save">Save clip</button><button type="button" id="close">Close</button></div></dialog>
+<script type="module" src="app.js"></script>
+</body></html>
