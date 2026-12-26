@@ -2,6 +2,14 @@
 
 Newest first. Written for the person who owns Shoebox, not for programmers.
 
+## Step 2.0: Winter Keepsake Editorial landing page & on-device pixel-art photo conversion
+**What changed:** Rebuilt the landing page around the approved warm ivory editorial + 2D pixel-art winter world direction, borrowing the framed paper-diorama photo stage and unified controls. Added self-hosted `Fraunces` + `DM Sans` typography, an immediate `Original` / `Pixel Art` toggle with 5 Shoebox presets (`Storybook Pixels`, `Winter Postcard`, `Retro Christmas`, `Cozy Lights`, `Classic 16-bit`) powered by a zero-dependency perceptual Oklab engine, collapsible live winter `Effects` (`Snowfall`, `Lights`, `Santa`, `Starlight`, `Confetti`), `Surprise me!` & `Start without a photo` paths, the full `MakingTray` and 8-second `SendCard` clip recorder, and below-the-fold storytelling sections (`How it works`, `Explore little worlds`, `Our promise`, Final CTA, Footer).
+**Why:** Turns any ordinary photo into a genuine pixel-art keepsake inside a warm, handcrafted winter world while keeping every photo 100% on-device.
+**See it:** `npm run build` then `npm run serve:out` and open http://localhost:4173
+**Files:** `src/engine/pixelize.ts`, `src/engine/scene.ts`, `src/engine/index.ts`, `src/styles/tokens.css`, `src/app/layout.tsx`, `src/app/globals.css`, `src/app/page.tsx`, `src/components/hero.tsx`, `src/components/nav.tsx`, `src/components/landing.css`, `src/components/winter-world/`, `src/components/making-tray.tsx`, `src/components/send-card.tsx`, `src/components/sections.tsx`, `src/components/shoebox.ts`, `src/components/store.ts`, `public/fonts/`, `tests/engine/pixelize.test.ts`, `DESIGN_SYSTEM.md`, `research/PIXEL_ART_CONVERSION_RESEARCH.md`
+**Checked:** `npx eslint src/` (0 errors), `npm run typecheck` (0 errors), `npx vitest run --project node` (59/59 pass), `npm run build` (pass, `cpus: 1`), 6-viewport Chrome QA (`1440×900` to `360×800`, 0 console errors, 0 horizontal overflow, reduced-motion verified), and Playwright privacy headers/CSP/bad-file tests.
+**Made by:** Antigravity
+
 ## Step 1.2: What the page will look like
 **What changed:** Your direction is written down, and the page is designed: a winter table with three clear places, Drop, Make and Send, each a dashed outline that fills with real paper. Every colour set, size, movement and word is decided.
 **Why:** You asked for minimal, premium and wintry, with clear separation.

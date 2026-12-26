@@ -1,3 +1,5 @@
+import { Shoebox } from '@/components/hero';
+
 export default function Page() {
-  return <main><h1>Shoebox</h1></main>;
+  return <Shoebox />;
 }

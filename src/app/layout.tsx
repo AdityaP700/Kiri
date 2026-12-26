@@ -1,12 +1,21 @@
-import type { Metadata } from "next";
-import "./globals.css";
+import type { Metadata, Viewport } from 'next';
+import { preload } from 'react-dom';
+import './globals.css';
 
 export const metadata: Metadata = {
-  title: "Shoebox",
-  description: "Turn a photo into a pop-up paper scene inside a little folded box.",
+  title: 'Shoebox — Turn a photo into a little paper world',
+  description: 'Drop a photo. We fold it into an interactive pixel-art keepsake box right on your device — no upload, no account.',
+};
+
+export const viewport: Viewport = {
+  themeColor: '#FFF8EE',
+  viewportFit: 'cover',
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
+  for (const file of ['fraunces-700', 'fraunces-700-italic', 'dm-sans-400']) {
+    preload(`/fonts/${file}.woff2`, { as: 'font', type: 'font/woff2', crossOrigin: 'anonymous' });
+  }
   return (
     <html lang="en">
       <body>{children}</body>

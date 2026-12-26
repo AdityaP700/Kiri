@@ -1,0 +1,371 @@
+import {
+  engine, EngineError, looks, pixelizeScene,
+  type DecorationId, type Design, type Engine, type PixelPresetId, type SampleId, type Scene,
+} from '@/engine';
+import type { ProblemKind } from '@/content/words';
+import { Pull } from './pull';
+import { createStore, EMPTY_CLIP, type EffectKey } from './store';
+
+// The one place that holds the design, the cut paper and the state of the page.
+// Photos live in memory only. The design alone is kept, under one name.
+
+export const KEPT = 'shoebox-design';
+const PEEK = .18;
+const SAMPLES: readonly SampleId[] = ['house', 'boats', 'coffee'];
+
+export const first = looks.ready.find(r => r.id === 'winter') ?? looks.ready[0];
+
+/** iPhone photo files, which get their own explanation. */
+export async function isHeic(file: Blob): Promise<boolean> {
+  if (/^image\/hei[cf]/.test(file.type)) return true;
+  try {
+    const word = String.fromCharCode(...new Uint8Array(await file.slice(4, 12).arrayBuffer()));
+    return /^ftyp(hei|hev|mif1|msf1)/.test(word);
+  } catch { return false; }
+}
+
+/** A small copy for the print, so the page never holds a big photo twice. */
+async function thumbOf(file: Blob): Promise<string | null> {
+  try {
+    const small = await createImageBitmap(file, { resizeWidth: 512, resizeQuality: 'medium' });
+    const c = document.createElement('canvas');
+    c.width = small.width; c.height = small.height;
+    c.getContext('2d')?.drawImage(small, 0, 0);
+    small.close();
+    const blob = await new Promise<Blob | null>(done => c.toBlob(done, 'image/jpeg', .85));
+    c.width = c.height = 0;
+    return blob && URL.createObjectURL(blob);
+  } catch { return null; }
+}
+
+function saved(fallback: Design): Design {
+  try { return looks.clean(JSON.parse(localStorage.getItem(KEPT) ?? 'null'), fallback); } catch { return fallback; }
+}
+function save(design: Design): void {
+  try { localStorage.setItem(KEPT, JSON.stringify(design)); } catch { /* full or switched off */ }
+}
+
+export interface ShoeboxTools {
+  engine: Pick<Engine, 'cutPhoto' | 'cutSample' | 'recut' | 'blank' | 'helperReady' | 'size'> & Partial<Pick<Engine, 'record' | 'picture' | 'canRecord'>>;
+  pixelize?: (scene: Scene, design: Design, preset: PixelPresetId) => Promise<Scene>;
+  thumb?: (file: Blob) => Promise<string | null>;
+  /** Milliseconds for the scissors to reach the end of the line. */
+  finish?: number;
+}
+
+const EFFECT_DECO: Partial<Record<EffectKey, DecorationId>> = {
+  snowfall: 'snow',
+  lights: 'lights',
+  starlight: 'stars',
+  confetti: 'confetti',
+};
+
+export function createShoebox({ engine, pixelize, thumb = thumbOf, finish = 400 }: ShoeboxTools) {
+  const store = createStore({
+    design: { ...first.style, line: first.line(looks.year()) },
+    history: [],
+    pixelPreset: 'storybook',
+    pixelizing: false,
+    effects: { snowfall: true, lights: true, santa: true, starlight: true, confetti: false },
+    sampleId: first.sample,
+    illustrated: false,
+    booting: true, box: 'shut', photo: 'sample', ratio: engine.size(1.3).height / 1080, sheets: 1,
+    job: null, problem: null, opened: false, over: false, helper: false, thumb: null, flying: null,
+    clip: EMPTY_CLIP,
+    news: '',
+  });
+  const pull = new Pull();
+
+  // Every temporary object URL (thumb, flying, clip) is revoked as soon as nothing shows it.
+  let copies = new Set<string>();
+  store.subscribe(() => {
+    const { thumb, flying, clip } = store.get();
+    const now = new Set([thumb, flying, clip.url].filter((x): x is string => x !== null));
+    for (const url of copies) if (!now.has(url)) URL.revokeObjectURL(url);
+    copies = now;
+  });
+
+  let scene: Scene | null = null, begun = false, turn = 0, cuts = 0;
+  let last: Blob | null = null, working: AbortController | null = null, clipJob: AbortController | null = null;
+
+  const ratioOf = (s: Scene) => { const { width, height } = engine.size(s.aspect); return height / width; };
+  const swap = (fresh: Scene) => { const old = scene; scene = fresh; old?.dispose(); };
+
+  async function applyPixelToScene(raw: Scene, design: Design, preset: PixelPresetId): Promise<Scene> {
+    if (!pixelize || preset === 'original') return raw;
+    try {
+      const converted = await pixelize(raw, design, preset);
+      if (converted !== raw) raw.dispose();
+      return converted;
+    } catch {
+      return raw;
+    }
+  }
+
+  const box = {
+    store, pull,
+    /** The drawing loop puts itself here, so changes are seen even while it rests. */
+    wake: () => {},
+    /** Browser only. */
+    scene: (): Scene => scene ??= engine.blank(1.3),
+
+    async start(): Promise<void> {
+      if (begun) return;
+      begun = true;
+      store.send({ do: 'design', design: saved(store.get().design) });
+      void engine.helperReady().then(helper => store.send({ do: 'helper', helper }), () => {});
+      const mine = ++cuts;
+      try {
+        const raw = await (engine.cutSample as (id: SampleId, design: Design, preset?: PixelPresetId) => Promise<Scene>)(
+          first.sample,
+          store.get().design,
+          pixelize ? store.get().pixelPreset : 'original',
+        );
+        if (mine !== cuts || store.get().photo === 'mine') raw.dispose();
+        else { swap(raw); store.send({ do: 'booted', ratio: ratioOf(raw), sheets: raw.sheets }); }
+      } catch { /* an empty box still opens and still takes a photo */ }
+      store.send({ do: 'booted' });
+      box.wake();
+    },
+
+    /** Takes a photo. A newer one replaces one that is still being cut. */
+    async give(file: Blob): Promise<void> {
+      const mine = ++turn, stale = () => mine !== turn;
+      working?.abort();
+      clipJob?.abort();
+      const job = working = new AbortController();
+      last = file;
+      pull.shut();
+      pull.peek(PEEK);
+      store.send({ do: 'start' });
+      box.wake();
+      let asked = false;
+      const picture = async () => {
+        const url = await thumb(file);
+        if (stale()) { if (url) URL.revokeObjectURL(url); return; }
+        if (url) store.send({ do: 'flying', flying: url }); else box.landed();
+      };
+      try {
+        const raw = await engine.cutPhoto(file, store.get().design, progress => {
+          if (stale()) return;
+          store.send({ do: 'progress', progress });
+          if (progress.step !== 'opening' && !asked) { asked = true; void picture(); }
+        }, job.signal);
+        if (stale()) { raw.dispose(); return; }
+        const fresh = await applyPixelToScene(raw, store.get().design, store.get().pixelPreset);
+        if (stale()) { fresh.dispose(); return; }
+        store.send({ do: 'finishing' });
+        await new Promise(done => setTimeout(done, finish));
+        if (stale()) { fresh.dispose(); return; }
+        cuts++;
+        swap(fresh);
+        pull.jump(0);
+        store.send({ do: 'cut', ratio: ratioOf(fresh), sheets: fresh.sheets });
+      } catch (e) {
+        const code = e instanceof EngineError ? e.code : 'unknown';
+        if (stale() || code === 'cancelled') return;
+        const problem: ProblemKind = code === 'unsupported-file' && await isHeic(file) ? 'heic' : code;
+        if (stale()) return;
+        pull.peek(null);
+        store.send({ do: 'failed', problem });
+      } finally {
+        if (working === job) working = null;
+        box.wake();
+      }
+    },
+    retry(): void { if (last) void box.give(last); else box.dismiss(); },
+    stop(): void {
+      if (!store.get().job) return;
+      turn++;
+      working?.abort();
+      working = null;
+      pull.peek(null);
+      store.send({ do: 'stopped' });
+      box.wake();
+    },
+    dismiss(): void { store.send({ do: 'dismiss' }); box.wake(); },
+
+    /** The print has gone into the box. */
+    landed(): void { if (!store.get().over) pull.peek(null); box.wake(); },
+
+    /** A file is held over the page, or not any more. */
+    over(over: boolean): void {
+      if (over === store.get().over) return;
+      store.send({ do: 'over', over });
+      if (!store.get().job) pull.peek(over ? PEEK : null);
+      box.wake();
+    },
+
+    /** Non-destructively switches between Original and any of the 5 pixel-art presets. */
+    async setPixelPreset(preset: PixelPresetId): Promise<void> {
+      store.send({ do: 'pixelPreset', preset });
+      if (!scene || !pixelize) return;
+      const from = scene, mine = ++cuts;
+      store.send({ do: 'pixelizing', active: true });
+      try {
+        const fresh = await pixelize(from, store.get().design, preset);
+        if (mine !== cuts || scene !== from) { fresh.dispose(); return; }
+        swap(fresh);
+        store.send({ do: 'recut', sheets: fresh.sheets, ratio: ratioOf(fresh) });
+      } catch { /* keep current scene */ }
+      finally {
+        if (mine === cuts) store.send({ do: 'pixelizing', active: false });
+        box.wake();
+      }
+    },
+
+    /** Any choice in the tray. Number of sheets and their edge need new paper; the rest only a new frame. */
+    async change(some: Partial<Design>, recordHistory = true): Promise<void> {
+      const design = { ...store.get().design, ...some };
+      store.send({ do: 'design', design, recordHistory });
+      save(design);
+      box.wake();
+      if (!('count' in some || 'edge' in some) || !scene) return;
+      const from = scene, mine = ++cuts;
+      const fresh = pixelize
+        ? await pixelize(from, design, store.get().pixelPreset).catch(() => null)
+        : await engine.recut(from, design).catch(() => null);
+      if (!fresh) return;
+      if (mine !== cuts || scene !== from) { fresh.dispose(); return; }
+      swap(fresh);
+      store.send({ do: 'recut', sheets: fresh.sheets });
+      box.wake();
+    },
+
+    undo(): void {
+      const prev = store.get().history.at(-1);
+      if (!prev) return;
+      const cur = store.get().design;
+      store.send({ do: 'undo' });
+      save(prev);
+      box.wake();
+      if ((prev.count !== cur.count || prev.edge !== cur.edge) && scene) {
+        const from = scene, mine = ++cuts;
+        const job = pixelize ? pixelize(from, prev, store.get().pixelPreset) : engine.recut(from, prev);
+        void job.then(fresh => {
+          if (mine !== cuts || scene !== from) { fresh.dispose(); return; }
+          swap(fresh);
+          store.send({ do: 'recut', sheets: fresh.sheets });
+          box.wake();
+        }, () => {});
+      }
+    },
+
+    /** Toggle a live winter world atmosphere effect and mirror matching decorations in the box. */
+    toggleEffect(key: EffectKey): void {
+      const nextVal = !store.get().effects[key];
+      store.send({ do: 'effect', key, value: nextVal });
+      const deco = EFFECT_DECO[key];
+      if (deco) {
+        const inside = store.get().design.inside;
+        const nextInside = nextVal
+          ? (inside.includes(deco) ? inside : [...inside, deco])
+          : inside.filter(d => d !== deco);
+        void box.change({ inside: nextInside }, false);
+      }
+      store.send({ do: 'news', news: `${key} ${nextVal ? 'on' : 'off'}.` });
+      box.wake();
+    },
+
+    /** Surprise me: randomizes style & cycles bundled sample photo when on sample mode. */
+    async surpriseMe(): Promise<void> {
+      const freshDesign = looks.surprise(store.get().design);
+      void box.change(freshDesign, true);
+      if (store.get().photo === 'sample') {
+        const curIdx = SAMPLES.indexOf(store.get().sampleId);
+        const nextSample = SAMPLES[(curIdx + 1) % SAMPLES.length];
+        store.send({ do: 'sample', sampleId: nextSample, illustrated: false });
+        const mine = ++cuts;
+        try {
+          const raw = await engine.cutSample(nextSample, freshDesign);
+          if (mine !== cuts || store.get().photo === 'mine') { raw.dispose(); return; }
+          const conv = await applyPixelToScene(raw, freshDesign, store.get().pixelPreset);
+          if (mine !== cuts || store.get().photo === 'mine') { conv.dispose(); return; }
+          swap(conv);
+          store.send({ do: 'recut', sheets: conv.sheets, ratio: ratioOf(conv) });
+          if (!pull.rest) pull.toggle();
+          box.wake();
+        } catch { /* ignore */ }
+      } else {
+        if (!pull.rest) pull.toggle();
+        box.wake();
+      }
+    },
+
+    /** Start without a photo: opens an illustrated keepsake with paper decorations & message. */
+    startWithoutPhoto(): void {
+      cuts++;
+      const blankScene = engine.blank(1.3);
+      swap(blankScene);
+      store.send({ do: 'sample', sampleId: store.get().sampleId, illustrated: true });
+      store.send({ do: 'recut', sheets: 1, ratio: ratioOf(blankScene) });
+      void box.change({ inside: ['snow', 'trees', 'snowman', 'lights'], line: 'Warm Winter Wishes' }, true);
+      if (!pull.rest) pull.toggle();
+      store.send({ do: 'news', news: 'Opened an illustrated keepsake without a photo.' });
+      box.wake();
+    },
+
+    /** Apply one of the ready-made styles from the Templates / Shelf section or Tray. */
+    async applyReadyBox(id: string): Promise<void> {
+      const ready = looks.ready.find(r => r.id === id);
+      if (!ready) return;
+      const nextDesign: Design = { ...ready.style, line: ready.line(looks.year()) };
+      await box.change(nextDesign, true);
+      if (store.get().photo === 'sample') {
+        store.send({ do: 'sample', sampleId: ready.sample, illustrated: false });
+        const mine = ++cuts;
+        try {
+          const raw = await engine.cutSample(ready.sample, nextDesign);
+          if (mine !== cuts || store.get().photo === 'mine') { raw.dispose(); return; }
+          const conv = await applyPixelToScene(raw, nextDesign, store.get().pixelPreset);
+          if (mine !== cuts || store.get().photo === 'mine') { conv.dispose(); return; }
+          swap(conv);
+          store.send({ do: 'recut', sheets: conv.sheets, ratio: ratioOf(conv) });
+        } catch { /* ignore */ }
+      }
+      box.wake();
+    },
+
+    /** Record the 8-second looping MP4/WebM clip locally via engine.record(). */
+    async recordClip(): Promise<void> {
+      if (!engine.record || !scene) return;
+      clipJob?.abort();
+      const job = clipJob = new AbortController();
+      store.send({ do: 'clipStart' });
+      try {
+        const file = await engine.record(scene, store.get().design, part => {
+          if (!job.signal.aborted) store.send({ do: 'clipProgress', part });
+        }, job.signal);
+        if (job.signal.aborted) return;
+        const url = URL.createObjectURL(file);
+        store.send({ do: 'clipReady', url, filename: file.name, mime: file.type });
+      } catch (e) {
+        if (job.signal.aborted) return;
+        const code = e instanceof EngineError ? e.code : 'recording';
+        store.send({ do: 'clipError', problem: code === 'cancelled' ? 'recording' : code });
+      } finally {
+        if (clipJob === job) clipJob = null;
+      }
+    },
+
+    stopClip(): void {
+      clipJob?.abort();
+      clipJob = null;
+      store.send({ do: 'clipReset' });
+    },
+
+    async savePicture(): Promise<void> {
+      if (!engine.picture || !scene) return;
+      try {
+        const file = await engine.picture(scene, store.get().design);
+        const url = URL.createObjectURL(file);
+        const a = document.createElement('a');
+        a.href = url; a.download = file.name; a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      } catch { /* ignore */ }
+    },
+  };
+  return box;
+}
+
+export const shoebox = createShoebox({ engine, pixelize: pixelizeScene });

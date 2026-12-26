@@ -1,0 +1,387 @@
+/**
+ * Local, zero-dependency perceptual Oklab pixel-art conversion engine.
+ * Preserves facial details (eyes, smiles, crisp edges) via subtle pre-sharpening,
+ * Oklab k-means++ quantization, ordered Bayer 4x4 dithering, and optional edge accent.
+ * Runs 100% on-device; never stores or transmits photo data.
+ */
+
+export type PixelPresetId =
+  | 'original'
+  | 'storybook'
+  | 'winter'
+  | 'retroXmas'
+  | 'cozyLights'
+  | 'classic16';
+
+export interface PixelPresetConfig {
+  id: Exclude<PixelPresetId, 'original'>;
+  name: string;
+  tagline: string;
+  /** Target long-edge pixel count. */
+  grid: number;
+  /** Adaptive palette size (ignored when fixedPalette is set). */
+  colors: number;
+  /** Ordered Bayer 4x4 luminance dither strength (0..0.4). */
+  dither: number;
+  /** Subtle unsharp-mask strength before quantization (preserves eyes & smiles). */
+  sharpen: number;
+  /** Optional subtle dark edge accent (0..0.25). */
+  outline: number;
+  grade: {
+    warm: number;
+    sat: number;
+    contrast: number;
+    liftL: number;
+    tint?: readonly [number, number, number, number];
+  };
+  fixedPalette: readonly (readonly [number, number, number])[] | null;
+}
+
+export interface PixelResult {
+  data: Uint8ClampedArray<ArrayBuffer>;
+  width: number;
+  height: number;
+  colorsUsed: number;
+  ms: number;
+}
+
+function hexToRgb(hex: string): readonly [number, number, number] {
+  const n = parseInt(hex.slice(1), 16);
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+}
+
+// Curated 16-color vintage holiday palette with warm skin/neutral anchors so portraits stay clear.
+const RETRO_XMAS_PALETTE: readonly (readonly [number, number, number])[] = [
+  '#261410', '#42251D', '#6E3528', '#87372F', '#B94735', '#D67B5A',
+  '#C98A68', '#E4B593', '#F5D6BA', '#FFF8EE', '#E7AD62', '#C7DCC1',
+  '#496A54', '#2B4234', '#8B859A', '#D9CBE1',
+].map(hexToRgb);
+
+export const PIXEL_PRESETS: Readonly<Record<Exclude<PixelPresetId, 'original'>, PixelPresetConfig>> = {
+  storybook: {
+    id: 'storybook',
+    name: 'Storybook Pixels',
+    tagline: 'Warm, soft keepsake pixels',
+    grid: 104,
+    colors: 24,
+    dither: 0.15,
+    sharpen: 0.34,
+    outline: 0.08,
+    grade: { warm: 0.08, sat: 1.08, contrast: 1.07, liftL: 0.015 },
+    fixedPalette: null,
+  },
+  winter: {
+    id: 'winter',
+    name: 'Winter Postcard',
+    tagline: 'Cool snowy palette',
+    grid: 98,
+    colors: 20,
+    dither: 0.20,
+    sharpen: 0.32,
+    outline: 0.08,
+    grade: { warm: -0.07, sat: 0.94, contrast: 1.07, liftL: 0.025, tint: [221, 208, 229, 0.11] },
+    fixedPalette: null,
+  },
+  retroXmas: {
+    id: 'retroXmas',
+    name: 'Retro Christmas',
+    tagline: 'Limited vintage holiday palette',
+    grid: 88,
+    colors: 16,
+    dither: 0.24,
+    sharpen: 0.36,
+    outline: 0.14,
+    grade: { warm: 0.06, sat: 1.12, contrast: 1.08, liftL: 0.01 },
+    fixedPalette: RETRO_XMAS_PALETTE,
+  },
+  cozyLights: {
+    id: 'cozyLights',
+    name: 'Cozy Lights',
+    tagline: 'Warm amber & burgundy glow',
+    grid: 98,
+    colors: 20,
+    dither: 0.18,
+    sharpen: 0.32,
+    outline: 0.08,
+    grade: { warm: 0.14, sat: 1.13, contrast: 1.09, liftL: 0.0, tint: [231, 173, 98, 0.11] },
+    fixedPalette: null,
+  },
+  classic16: {
+    id: 'classic16',
+    name: 'Classic 16-bit',
+    tagline: 'Stronger pixel grid & crisp outlines',
+    grid: 78,
+    colors: 16,
+    dither: 0.26,
+    sharpen: 0.42,
+    outline: 0.20,
+    grade: { warm: 0.02, sat: 1.14, contrast: 1.12, liftL: 0.0 },
+    fixedPalette: null,
+  },
+};
+
+export const PIXEL_PRESET_LIST: readonly PixelPresetConfig[] = [
+  PIXEL_PRESETS.storybook,
+  PIXEL_PRESETS.winter,
+  PIXEL_PRESETS.retroXmas,
+  PIXEL_PRESETS.cozyLights,
+  PIXEL_PRESETS.classic16,
+];
+
+// ---- Perceptual Oklab conversion (public domain) ----
+function srgbToLin(c: number): number {
+  const n = c / 255;
+  return n <= 0.04045 ? n / 12.92 : Math.pow((n + 0.055) / 1.055, 2.4);
+}
+function linToSrgb(c: number): number {
+  const clamped = Math.max(0, Math.min(1, c));
+  const v = clamped <= 0.0031308 ? 12.92 * clamped : 1.055 * Math.pow(clamped, 1 / 2.4) - 0.055;
+  return Math.round(Math.max(0, Math.min(255, v * 255)));
+}
+function rgbToOklab(r: number, g: number, b: number): [number, number, number] {
+  const lr = srgbToLin(r), lg = srgbToLin(g), lb = srgbToLin(b);
+  const l = Math.cbrt(0.4122214708 * lr + 0.5363325363 * lg + 0.0514459929 * lb);
+  const m = Math.cbrt(0.2119034982 * lr + 0.6806995451 * lg + 0.1073969566 * lb);
+  const s = Math.cbrt(0.0883024619 * lr + 0.2817188376 * lg + 0.6299787005 * lb);
+  return [
+    0.2104542553 * l + 0.7936177850 * m - 0.0040720468 * s,
+    1.9779984951 * l - 2.4285922050 * m + 0.4505937099 * s,
+    0.0259040371 * l + 0.7827717662 * m - 0.8086757660 * s,
+  ];
+}
+function oklabToRgb(L: number, a: number, b: number): [number, number, number] {
+  const l_ = L + 0.3963377774 * a + 0.2158037573 * b;
+  const m_ = L - 0.1055613458 * a - 0.0638541728 * b;
+  const s_ = L - 0.0894841775 * a - 1.2914855480 * b;
+  const l = l_ * l_ * l_, m = m_ * m_ * m_, s = s_ * s_ * s_;
+  return [
+    linToSrgb(+4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s),
+    linToSrgb(-1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s),
+    linToSrgb(-0.0041960863 * l - 0.7034186147 * m + 1.7076147010 * s),
+  ];
+}
+
+const BAYER4 = [
+  0, 8, 2, 10,
+  12, 4, 14, 6,
+  3, 11, 1, 9,
+  15, 7, 13, 5,
+].map(v => v / 16 - 0.5);
+
+// Gentle 3x3 unsharp mask: crisps eyes, smiles & silhouettes without harsh blocking.
+function unsharpMask(src: Uint8ClampedArray, w: number, h: number, amount: number): Uint8ClampedArray<ArrayBuffer> {
+  const out = new Uint8ClampedArray(src.length);
+  if (amount <= 0) { out.set(src); return out; }
+  for (let y = 0; y < h; y++) {
+    const ym = Math.max(0, y - 1), yp = Math.min(h - 1, y + 1);
+    for (let x = 0; x < w; x++) {
+      const xm = Math.max(0, x - 1), xp = Math.min(w - 1, x + 1);
+      const i = (y * w + x) * 4;
+      const t = (ym * w + x) * 4, b = (yp * w + x) * 4;
+      const l = (y * w + xm) * 4, r = (y * w + xp) * 4;
+      for (let c = 0; c < 3; c++) {
+        const blur = (src[i + c] * 4 + src[t + c] + src[b + c] + src[l + c] + src[r + c]) / 8;
+        const diff = src[i + c] - blur;
+        // Ignore tiny sensor noise (< 3), sharpen real edges & facial features
+        const boost = Math.abs(diff) > 3 ? diff * amount : 0;
+        out[i + c] = Math.max(0, Math.min(255, Math.round(src[i + c] + boost)));
+      }
+      out[i + 3] = src[i + 3];
+    }
+  }
+  return out;
+}
+
+function applyGrade(data: Uint8ClampedArray, grade: PixelPresetConfig['grade']): void {
+  const { warm, sat, contrast, liftL, tint } = grade;
+  for (let i = 0; i < data.length; i += 4) {
+    let r = (data[i] - 128) * contrast + 128 + liftL * 255;
+    let g = (data[i + 1] - 128) * contrast + 128 + liftL * 255;
+    let b = (data[i + 2] - 128) * contrast + 128 + liftL * 255;
+    r += warm * 26;
+    g += warm * 7;
+    b -= warm * 22;
+    const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+    r = lum + (r - lum) * sat;
+    g = lum + (g - lum) * sat;
+    b = lum + (b - lum) * sat;
+    if (tint) {
+      const a = tint[3];
+      r = r * (1 - a) + tint[0] * a;
+      g = g * (1 - a) + tint[1] * a;
+      b = b * (1 - a) + tint[2] * a;
+    }
+    data[i] = Math.max(0, Math.min(255, Math.round(r)));
+    data[i + 1] = Math.max(0, Math.min(255, Math.round(g)));
+    data[i + 2] = Math.max(0, Math.min(255, Math.round(b)));
+  }
+}
+
+interface PaletteEntry {
+  lab: [number, number, number];
+  rgb: readonly [number, number, number];
+}
+
+function kmeansOklab(data: Uint8ClampedArray, k: number, iters = 7): PaletteEntry[] {
+  const nPx = data.length >> 2;
+  const stride = Math.max(1, Math.floor(nPx / 2600));
+  const pts: [number, number, number][] = [];
+  for (let i = 0; i < nPx; i += stride) {
+    const o = i * 4;
+    if (data[o + 3] < 16) continue;
+    pts.push(rgbToOklab(data[o], data[o + 1], data[o + 2]));
+  }
+  if (!pts.length) return [{ lab: [0.5, 0, 0], rgb: [128, 128, 128] }];
+
+  // Deterministic farthest-point seeding (reproducible & fast)
+  const centers: [number, number, number][] = [pts[Math.floor(pts.length / 2)].slice() as [number, number, number]];
+  const dists = new Float32Array(pts.length).fill(1e9);
+  while (centers.length < k && centers.length < pts.length) {
+    const last = centers[centers.length - 1];
+    let bestIdx = 0, bestDist = -1;
+    for (let i = 0; i < pts.length; i++) {
+      const p = pts[i];
+      const d = (p[0] - last[0]) ** 2 + (p[1] - last[1]) ** 2 + (p[2] - last[2]) ** 2;
+      if (d < dists[i]) dists[i] = d;
+      if (dists[i] > bestDist) { bestDist = dists[i]; bestIdx = i; }
+    }
+    centers.push(pts[bestIdx].slice() as [number, number, number]);
+  }
+
+  const sumsL = new Float64Array(k), sumsA = new Float64Array(k), sumsB = new Float64Array(k), counts = new Uint32Array(k);
+  for (let it = 0; it < iters; it++) {
+    sumsL.fill(0); sumsA.fill(0); sumsB.fill(0); counts.fill(0);
+    for (let i = 0; i < pts.length; i++) {
+      const p = pts[i];
+      let best = 0, bd = 1e9;
+      for (let c = 0; c < centers.length; c++) {
+        const q = centers[c];
+        const d = (p[0] - q[0]) ** 2 + (p[1] - q[1]) ** 2 + (p[2] - q[2]) ** 2;
+        if (d < bd) { bd = d; best = c; }
+      }
+      sumsL[best] += p[0]; sumsA[best] += p[1]; sumsB[best] += p[2]; counts[best]++;
+    }
+    for (let c = 0; c < centers.length; c++) {
+      if (counts[c] > 0) {
+        centers[c][0] = sumsL[c] / counts[c];
+        centers[c][1] = sumsA[c] / counts[c];
+        centers[c][2] = sumsB[c] / counts[c];
+      }
+    }
+  }
+  return centers.map(c => ({ lab: c, rgb: oklabToRgb(c[0], c[1], c[2]) }));
+}
+
+/**
+ * Pure pixel-buffer conversion (safe in Node, Browser main thread, or Web Worker).
+ */
+export function pixelizePixels(
+  src: Uint8ClampedArray,
+  width: number,
+  height: number,
+  preset: PixelPresetConfig = PIXEL_PRESETS.storybook,
+): PixelResult {
+  const t0 = typeof performance !== 'undefined' ? performance.now() : Date.now();
+  const crisp = unsharpMask(src, width, height, preset.sharpen);
+  applyGrade(crisp, preset.grade);
+
+  const palette: PaletteEntry[] = preset.fixedPalette
+    ? preset.fixedPalette.map(rgb => ({ rgb, lab: rgbToOklab(rgb[0], rgb[1], rgb[2]) }))
+    : kmeansOklab(crisp, preset.colors);
+
+  let edge: Float32Array | null = null;
+  if (preset.outline > 0) {
+    edge = new Float32Array(width * height);
+    const lum = new Float32Array(width * height);
+    for (let i = 0; i < width * height; i++) {
+      lum[i] = (0.299 * crisp[i * 4] + 0.587 * crisp[i * 4 + 1] + 0.114 * crisp[i * 4 + 2]) / 255;
+    }
+    for (let y = 1; y < height - 1; y++) {
+      for (let x = 1; x < width - 1; x++) {
+        const gx = -lum[(y - 1) * width + (x - 1)] + lum[(y - 1) * width + (x + 1)]
+          - 2 * lum[y * width + (x - 1)] + 2 * lum[y * width + (x + 1)]
+          - lum[(y + 1) * width + (x - 1)] + lum[(y + 1) * width + (x + 1)];
+        const gy = -lum[(y - 1) * width + (x - 1)] - 2 * lum[(y - 1) * width + x] - lum[(y - 1) * width + (x + 1)]
+          + lum[(y + 1) * width + (x - 1)] + 2 * lum[(y + 1) * width + x] + lum[(y + 1) * width + (x + 1)];
+        const mag = Math.hypot(gx, gy);
+        edge[y * width + x] = mag > 0.44 ? Math.min(1, (mag - 0.44) * 1.35) : 0;
+      }
+    }
+  }
+
+  const out = new Uint8ClampedArray(crisp.length);
+  const ditherAmp = preset.dither * 0.13;
+  const used = new Set<number>();
+
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const idx = y * width + x;
+      const i = idx * 4;
+      const alpha = crisp[i + 3];
+      if (alpha < 16) { out[i + 3] = 0; continue; }
+
+      const [L0, a, b] = rgbToOklab(crisp[i], crisp[i + 1], crisp[i + 2]);
+      let L = L0 + BAYER4[(y & 3) * 4 + (x & 3)] * ditherAmp;
+      if (edge && edge[idx] > 0) L -= edge[idx] * preset.outline * 0.42;
+
+      let best = palette[0], bd = 1e9;
+      for (let p = 0; p < palette.length; p++) {
+        const q = palette[p].lab;
+        const d = (L - q[0]) ** 2 * 1.35 + (a - q[1]) ** 2 + (b - q[2]) ** 2;
+        if (d < bd) { bd = d; best = palette[p]; }
+      }
+      out[i] = best.rgb[0];
+      out[i + 1] = best.rgb[1];
+      out[i + 2] = best.rgb[2];
+      out[i + 3] = alpha;
+      used.add((best.rgb[0] << 16) | (best.rgb[1] << 8) | best.rgb[2]);
+    }
+  }
+
+  const ms = +((typeof performance !== 'undefined' ? performance.now() : Date.now()) - t0).toFixed(2);
+  return { data: out, width, height, colorsUsed: used.size, ms };
+}
+
+/**
+ * Non-destructively converts any image/canvas into a crisp upscaled pixel-art canvas
+ * matching the source dimensions, leaving the original untouched.
+ */
+export function pixelizeToCanvas(
+  source: HTMLImageElement | HTMLCanvasElement | ImageBitmap,
+  presetId: PixelPresetId,
+): HTMLCanvasElement {
+  const sw = 'naturalWidth' in source ? source.naturalWidth || source.width : source.width;
+  const sh = 'naturalHeight' in source ? source.naturalHeight || source.height : source.height;
+  const out = document.createElement('canvas');
+  out.width = sw;
+  out.height = sh;
+  const octx = out.getContext('2d');
+  if (!octx) return out;
+
+  if (presetId === 'original') {
+    octx.drawImage(source, 0, 0, sw, sh);
+    return out;
+  }
+
+  const preset = PIXEL_PRESETS[presetId];
+  const aspect = sw / Math.max(1, sh);
+  const gw = aspect >= 1 ? preset.grid : Math.max(24, Math.round(preset.grid * aspect));
+  const gh = aspect >= 1 ? Math.max(24, Math.round(preset.grid / aspect)) : preset.grid;
+
+  const small = document.createElement('canvas');
+  small.width = gw;
+  small.height = gh;
+  const sctx = small.getContext('2d', { willReadFrequently: true });
+  if (!sctx) return out;
+  sctx.imageSmoothingEnabled = true;
+  sctx.imageSmoothingQuality = 'high';
+  sctx.drawImage(source, 0, 0, gw, gh);
+  const id = sctx.getImageData(0, 0, gw, gh);
+  const res = pixelizePixels(id.data, gw, gh, preset);
+  sctx.putImageData(new ImageData(res.data, gw, gh), 0, 0);
+
+  octx.imageSmoothingEnabled = false;
+  octx.drawImage(small, 0, 0, sw, sh);
+  small.width = small.height = 0; // release temporary buffer immediately
+  return out;
+}
