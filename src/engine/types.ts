@@ -8,7 +8,7 @@ export type PaperId = 'plain' | 'dots' | 'stripes' | 'waves' | 'checks' | 'bloss
 export type HueId = 'marigold' | 'holly' | 'sky' | 'plum' | 'peacock' | 'rose' | 'cobalt' | 'kraft';
 export type DecorationId =
   | 'year' | 'fireworks' | 'confetti' | 'fans' | 'lights' | 'snow'
-  | 'trees' | 'cranes' | 'stars' | 'lanterns' | 'tulips' | 'clouds';
+  | 'trees' | 'snowman' | 'cranes' | 'stars' | 'lanterns' | 'tulips' | 'clouds';
 export type EdgeId = 'none' | 'thin' | 'thick' | 'torn';
 export type SampleId = 'boats' | 'coffee' | 'house';
 
@@ -56,7 +56,7 @@ export class EngineError extends Error {
 export interface Scene {
   /** Width divided by height of the opening. */
   readonly aspect: number;
-  /** Sheets the photo really split into, which can be fewer than asked for. */
+  /** Sheets the photo really split into, which can be fewer than asked for. 1 for a flat picture. */
   readonly sheets: number;
   dispose(): void;
 }
@@ -69,6 +69,8 @@ export interface View {
   t: number;
   /** Paint the table colour behind the box. Off leaves the canvas see-through. */
   ground: boolean;
+  /** false leaves the star out, while the page draws the one held by a finger. Default true. */
+  seal?: boolean;
 }
 
 /** Where the star seal is, in the 1080-wide drawing space. r is 0 once it is gone. */
@@ -152,6 +154,8 @@ export interface Engine {
     scene: Scene, design: Design, on: (part: number) => void,
     signal?: AbortSignal, options?: RecordOptions,
   ): Promise<File>;
+  /** A still of the open box on its table, as shoebox.png, 1080 wide. */
+  picture(scene: Scene, design: Design, options?: RecordOptions): Promise<File>;
 }
 
 /** Seconds in every loop. */

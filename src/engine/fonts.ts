@@ -1,0 +1,16 @@
+// The lettering on the box. Hosted with the page, so nothing is asked of another site.
+const LATIN = 'U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD';
+const LATIN_EXT = 'U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF';
+const FILES = [['/fonts/lilita-one.woff2', LATIN], ['/fonts/lilita-one-ext.woff2', LATIN_EXT]] as const;
+
+const loaded = new Set<string>();
+let loading: Promise<void> | null = null;
+
+/** Never rejects. A file that failed is tried again on the next call. */
+export function fonts(): Promise<void> {
+  return loading ??= Promise.all(FILES.map(async ([url, unicodeRange]) => {
+    if (loaded.has(url)) return;
+    try { document.fonts.add(await new FontFace('Lilita One', `url(${url}) format("woff2")`, { unicodeRange, weight: '400 900' }).load()); loaded.add(url); }
+    catch { /* the system font stands in */ }
+  })).then(() => { if (loaded.size < FILES.length) loading = null; });
+}
