@@ -63,7 +63,7 @@ export const PIXEL_PRESETS: Readonly<Record<Exclude<PixelPresetId, 'original'>, 
     name: 'Storybook Pixels',
     tagline: 'Warm, soft keepsake pixels',
     grid: 104,
-    colors: 24,
+    colors: 12,
     dither: 0,
     sharpen: 0.34,
     outline: 0.08,
@@ -75,7 +75,7 @@ export const PIXEL_PRESETS: Readonly<Record<Exclude<PixelPresetId, 'original'>, 
     name: 'Winter Postcard',
     tagline: 'Cool snowy palette',
     grid: 98,
-    colors: 20,
+    colors: 12,
     dither: 0,
     sharpen: 0.32,
     outline: 0.08,
@@ -99,7 +99,7 @@ export const PIXEL_PRESETS: Readonly<Record<Exclude<PixelPresetId, 'original'>, 
     name: 'Cozy Lights',
     tagline: 'Warm amber & burgundy glow',
     grid: 98,
-    colors: 20,
+    colors: 10,
     dither: 0,
     sharpen: 0.32,
     outline: 0.08,
@@ -111,7 +111,7 @@ export const PIXEL_PRESETS: Readonly<Record<Exclude<PixelPresetId, 'original'>, 
     name: 'Classic 16-bit',
     tagline: 'Stronger pixel grid & crisp outlines',
     grid: 78,
-    colors: 16,
+    colors: 10,
     dither: 0,
     sharpen: 0.42,
     outline: 0.20,
@@ -275,6 +275,59 @@ function kmeansOklab(data: Uint8ClampedArray, k: number, iters = 7): PaletteEntr
 /**
  * Pure pixel-buffer conversion (safe in Node, Browser main thread, or Web Worker).
  */
+/**
+ * Luminance percentile contrast stretch (default 2nd to 98th percentile -> 0..255).
+ * Runs before sharpening, grading, and palette quantization so every photo uses
+ * the full dynamic range before k-means picks its 10-12 colours.
+ */
+function stretch(
+  data: Uint8ClampedArray,
+  lowPercentile = 2,
+  highPercentile = 98,
+): Uint8ClampedArray<ArrayBuffer> {
+  const out = new Uint8ClampedArray(data.length);
+  const hist = new Int32Array(256);
+  let count = 0;
+
+  for (let i = 0; i < data.length; i += 4) {
+    if (data[i + 3] < 16) continue;
+    const lum = Math.min(255, Math.max(0, Math.round(0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2])));
+    hist[lum]++;
+    count++;
+  }
+
+  if (count === 0) {
+    out.set(data);
+    return out;
+  }
+
+  const lowTarget = count * (lowPercentile / 100);
+  const highTarget = count * (highPercentile / 100);
+  let lo = 0;
+  let hi = 255;
+  let acc = 0;
+  let foundLo = false;
+  for (let v = 0; v < 256; v++) {
+    acc += hist[v];
+    if (!foundLo && acc >= lowTarget) { lo = v; foundLo = true; }
+    if (acc >= highTarget) { hi = v; break; }
+  }
+
+  if (hi <= lo) {
+    out.set(data);
+    return out;
+  }
+
+  const scale = 255 / (hi - lo);
+  for (let i = 0; i < data.length; i += 4) {
+    out[i] = Math.round((data[i] - lo) * scale);
+    out[i + 1] = Math.round((data[i + 1] - lo) * scale);
+    out[i + 2] = Math.round((data[i + 2] - lo) * scale);
+    out[i + 3] = data[i + 3];
+  }
+  return out;
+}
+
 export function pixelizePixels(
   src: Uint8ClampedArray,
   width: number,
@@ -282,7 +335,8 @@ export function pixelizePixels(
   preset: PixelPresetConfig = PIXEL_PRESETS.storybook,
 ): PixelResult {
   const t0 = typeof performance !== 'undefined' ? performance.now() : Date.now();
-  const crisp = unsharpMask(src, width, height, preset.sharpen);
+  const stretched = stretch(src, 2, 98);
+  const crisp = unsharpMask(stretched, width, height, preset.sharpen);
   applyGrade(crisp, preset.grade);
 
   const palette: PaletteEntry[] = (preset.fixedPalette

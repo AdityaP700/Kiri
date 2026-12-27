@@ -2,6 +2,14 @@
 
 Newest first. Written for the person who owns Shoebox, not for programmers.
 
+## Step 4.0.3: Percentile contrast stretch and 10–12 colour palettes
+**What changed:** Added a 2nd-to-98th luminance percentile contrast stretch (`stretch()`) as the first pass inside `pixelizePixels` before sharpening and grading, and tightened adaptive k-means palette counts (`storybook: 12`, `winter: 12`, `cozyLights: 10`, `classic16: 10`) while leaving `retroXmas` and its curated 16-colour palette unchanged.
+**Why:** Gives each photo full dynamic range and crisp, distinct colour steps instead of muddy gradients across 20–24 near-identical tones.
+**See it:** `npm run build` then `npm run serve:out`, open http://localhost:4173
+**Files:** `src/engine/pixelize.ts`, `CHANGELOG.md`
+**Checked:** `npm run typecheck` (pass), `npx eslint src/` (pass), `npx vitest run --project node` (59/59 pass).
+**Made by:** Antigravity
+
 ## Step 4.0.2: Whole-cell compositing with smoothing off
 **What changed:** Eliminated fractional and smoothed resampling across all five canvas steps: integer upscaling in `pixelizeToCanvas`, smoothing off and whole-cell snapping in `draw.ts` (while keeping shadows smoothed), whole-cell placement in `layers.ts` (both cut and flat card paths), and integer-divisor shrinking in `scene.ts`.
 **Why:** Prevents boundary colour blending so every pixel cell stays a crisp, uniform square using only palette colours.
