@@ -71,6 +71,8 @@ export interface View {
   ground: boolean;
   /** false leaves the star out, while the page draws the one held by a finger. Default true. */
   seal?: boolean;
+  /** Which canvas target is focused by the State B layers panel, if any. */
+  focus?: 'frame' | 'text' | null;
 }
 
 /** Where the star seal is, in the 1080-wide drawing space. r is 0 once it is gone. */

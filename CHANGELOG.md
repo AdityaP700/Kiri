@@ -2,6 +2,14 @@
 
 Newest first. Written for the person who owns Shoebox, not for programmers.
 
+## Step 3.0.3: State B — five-row Layers panel and the three fixes
+**What changed:** Built the State B editor layout (plate on the left, 352px five-row Layers panel on the right with Style open by default, plus Record 8s clip and Save still in the panel footer). Clicking any row (01 Style through 05 Scene) highlights its matching target on the card in terracotta, the print fills the mat, and user photos stay clean without paper crease lines.
+**Why:** Turns editing into a calm, bottom-aligned workspace where every control visibly points to what it changes on the keepsake.
+**See it:** `npm run build` then `npm run serve:out`, open http://localhost:4173
+**Files:** `src/engine/types.ts`, `src/engine/draw.ts`, `src/components/store.ts`, `src/components/shoebox.ts`, `src/components/loop.ts`, `src/components/layers-panel.tsx`, `src/components/hero.tsx`, `src/components/landing.css`, `CHANGELOG.md`
+**Checked:** `npx tsc --noEmit` (pass), `npx eslint src/` (pass).
+**Made by:** Antigravity
+
 ## Step 3.0.2: State A — one screen, one object, one action
 **What changed:** Rebuilt the landing view (State A) into a single no-scroll screen at 1440×900: minimal 64px top bar, centered Fraunces headline, 1208×344 winter plate with its 36px mono rail flush inside the bottom edge (`ON-DEVICE · 8S LOOP · FREE`), a doubled-outline 560×56 drop bar with the pencil mark as the only filled control, quiet fallbacks below, and a single-line 40px footer.
 **Why:** Keeps the visitor's eye on the keepsake plate and the single drop action without scrolling or visual competition.

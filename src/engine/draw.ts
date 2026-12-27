@@ -336,6 +336,22 @@ function paint(g: CanvasRenderingContext2D, S: Stack, D: Design, v: View): void 
       g.lineTo(cx - w - 26, y + 50); g.lineTo(cx - w, y + 2); g.closePath();
     }, CREAM);
     g.fillStyle = L.wall2; g.fillText(words, cx, y + 2);
+    if (v.focus === 'text') {
+      g.save();
+      g.strokeStyle = '#B94735';
+      g.lineWidth = Math.max(3, 2 / fit);
+      const pad = 3 / fit;
+      g.strokeRect(cx - w - 26 - pad, y - 50 - pad, (w + 26 + pad) * 2, 100 + pad * 2);
+      g.restore();
+    }
+  }
+  if (v.focus === 'frame') {
+    g.save();
+    g.strokeStyle = '#B94735';
+    g.lineWidth = Math.max(3, 2 / fit);
+    const pad = 3 / fit;
+    g.strokeRect(l - RIM - pad, t - RIM - pad, OW + (RIM + pad) * 2, OH + (RIM + pad) * 2);
+    g.restore();
   }
 }
 

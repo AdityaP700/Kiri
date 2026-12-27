@@ -24,9 +24,13 @@ export interface ClipState {
   problem: ProblemKind | null;
 }
 
+export type FocusRow = 'style' | 'effects' | 'frame' | 'text' | 'scene';
+
 export interface PageState {
   /** Two states and nothing between them: 'a' landing, 'b' editor. */
   view: 'a' | 'b';
+  /** Which row of the State B layers panel is open & focused. */
+  focus: FocusRow | null;
   design: Design;
   /** Undo stack (up to 20 entries). */
   history: readonly Design[];
@@ -67,6 +71,7 @@ export interface PageState {
 
 export type Action =
   | { do: 'view'; view: 'a' | 'b' }
+  | { do: 'focus'; focus: FocusRow | null }
   | { do: 'booted'; ratio?: number; sheets?: number }
   | { do: 'design'; design: Design; recordHistory?: boolean }
   | { do: 'undo' }
@@ -110,7 +115,8 @@ export const EMPTY_CLIP: ClipState = {
 
 export function next(s: PageState, a: Action): PageState {
   switch (a.do) {
-    case 'view': return s.view === a.view ? s : { ...s, view: a.view };
+    case 'view': return s.view === a.view ? s : { ...s, view: a.view, focus: a.view === 'b' ? (s.focus ?? 'style') : null };
+    case 'focus': return s.focus === a.focus ? s : { ...s, focus: a.focus };
     case 'booted': return { ...s, booting: false, ratio: a.ratio ?? s.ratio, sheets: a.sheets ?? s.sheets };
     case 'design': {
       const history = a.recordHistory ? [...s.history.slice(-19), s.design] : s.history;

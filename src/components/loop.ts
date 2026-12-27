@@ -150,9 +150,10 @@ export class Loop {
   };
 
   private draw(now: number, calm: boolean): void {
-    const { pull, store } = this.box, { design, job } = store.get(), g = this.ctx, { canvas } = this.parts;
+    const { pull, store } = this.box, { design, job, focus, view: pageView } = store.get(), g = this.ctx, { canvas } = this.parts;
     if (!g) return;
-    const view: View = { open: pull.open.x, x: this.eyeX.x, y: this.eyeY.x, t: calm ? 1 : now / 1000 % LOOP, ground: false, seal: false };
+    const canvasFocus = pageView === 'b' && (focus === 'frame' || focus === 'text') ? focus : null;
+    const view: View = { open: pull.open.x, x: this.eyeX.x, y: this.eyeY.x, t: calm ? 1 : now / 1000 % LOOP, ground: false, seal: false, focus: canvasFocus };
     const bare = job || this.ribbon.x !== 0;
     engine.draw(g, this.box.scene(), bare ? { ...design, line: '' } : design, view);
     canvas.toggleAttribute('data-drawn', true);

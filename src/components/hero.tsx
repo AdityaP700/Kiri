@@ -1,6 +1,7 @@
 'use client';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Flight } from './flight';
+import { LayersPanel } from './layers-panel';
 import { Nav } from './nav';
 import { Note } from './note';
 import { PaperBox } from './paper-box';
@@ -30,10 +31,12 @@ export function Shoebox({ children }: { children?: ReactNode }) {
   const cameraInput = useRef<HTMLInputElement>(null);
 
   const view = useShoebox(s => s.view);
+  const focus = useShoebox(s => s.focus);
   const state = useShoebox(stateOf);
   const layout = useShoebox(layoutOf);
   const photo = useShoebox(s => s.photo);
   const hue = useShoebox(s => s.design.hue);
+  const designLine = useShoebox(s => s.design.line);
   const problem = useShoebox(s => s.problem);
   const working = useShoebox(s => !!s.job);
   const over = useShoebox(s => s.over);
@@ -73,7 +76,7 @@ export function Shoebox({ children }: { children?: ReactNode }) {
   return (
     <main id="top" className="sb-page" data-testid="shoebox" data-view={view} data-state={state} data-photo={photo}>
       <Nav
-        onCreateClick={choose}
+        onCreateClick={view === 'b' ? () => shoebox.setView('a') : choose}
         ctaLabel={view === 'b' ? 'Start over' : 'Create yours'}
       />
 
@@ -95,18 +98,31 @@ export function Shoebox({ children }: { children?: ReactNode }) {
           </div>
         )}
 
-        {/* The Plate (never unmounts between State A and State B) */}
-        <div className="sb-plate-wrap">
-          <WinterScene
-            dimmed={working}
-            overlay={problem ? (
-              <div className="sb-plate-note">
-                <Note kind={problem} onChoose={choose} onRetry={retry} />
-              </div>
-            ) : undefined}
-          >
-            <PaperBox hero={hero} />
-          </WinterScene>
+        {/* State B Title Line above the two columns */}
+        {view === 'b' && (
+          <div className="sb-editor-head">
+            <h2 className="sb-editor-title">{designLine.trim() || 'Winter keepsake'}</h2>
+            <p className="sb-editor-note">05 LAYERS &middot; STAYS ON THIS DEVICE</p>
+          </div>
+        )}
+
+        {/* Workspace Grid (1 col in State A, 2 cols [plate | 352px panel] in State B — Plate NEVER unmounts) */}
+        <div className="sb-workspace">
+          <div className="sb-plate-wrap">
+            <WinterScene
+              focusTarget={view === 'b' ? focus : null}
+              dimmed={working}
+              overlay={problem ? (
+                <div className="sb-plate-note">
+                  <Note kind={problem} onChoose={choose} onRetry={retry} />
+                </div>
+              ) : undefined}
+            >
+              <PaperBox hero={hero} />
+            </WinterScene>
+          </div>
+
+          {view === 'b' && <LayersPanel />}
         </div>
 
         {/* State A Single Loud Action: Doubled-Outline Drop Bar + Two Quiet Fallbacks */}

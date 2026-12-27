@@ -63,6 +63,7 @@ const EFFECT_DECO: Partial<Record<EffectKey, DecorationId>> = {
 export function createShoebox({ engine, pixelize, thumb = thumbOf, finish = 400 }: ShoeboxTools) {
   const store = createStore({
     view: 'a',
+    focus: null,
     design: { ...first.style, line: first.line(looks.year()) },
     history: [],
     pixelPreset: 'storybook',
@@ -189,6 +190,11 @@ export function createShoebox({ engine, pixelize, thumb = thumbOf, finish = 400 
     /** Switch between State A (landing) and State B (editor). Never unmounts the world. */
     setView(view: 'a' | 'b'): void {
       store.send({ do: 'view', view });
+      box.wake();
+    },
+
+    setFocus(focus: 'style' | 'effects' | 'frame' | 'text' | 'scene' | null): void {
+      store.send({ do: 'focus', focus });
       box.wake();
     },
 

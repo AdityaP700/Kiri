@@ -57,8 +57,162 @@
   color: var(--ink-muted); font-weight: 400;
 }
 
+/* ---- State B Editor Title Line & Two-Column Grid ---- */
+.sb-editor-head {
+  width: 100%; max-width: 1344px; margin: 0 auto 16px; padding-bottom: 12px;
+  border-bottom: 1px solid var(--border-paper);
+  display: flex; align-items: baseline; justify-content: space-between; gap: 16px;
+}
+.sb-editor-title {
+  margin: 0; font-family: var(--font-serif); font-weight: 700; font-size: 28px; line-height: 1.15;
+  color: var(--ink-brown); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.sb-editor-note {
+  margin: 0; flex: none;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-muted);
+}
+
+.sb-workspace { width: 100%; max-width: 1208px; margin: 24px auto 0; }
+[data-view="b"] .sb-stage-shell { justify-content: flex-start; padding-top: 8px; }
+[data-view="b"] .sb-workspace {
+  max-width: 1344px; margin: 0 auto;
+  display: grid; grid-template-columns: minmax(0, 1fr) 352px; gap: 32px; align-items: stretch;
+}
+[data-view="b"] .sb-plate-wrap { margin: 0; max-width: none; }
+[data-view="b"] .sb-plate {
+  height: clamp(500px, calc(100svh - 196px), 640px);
+}
+[data-view="b"] .sb-diorama-frame {
+  width: min(460px, 68%); height: calc(100% - 28px);
+}
+[data-view="b"] .frame {
+  width: min(92%, calc(420px / var(--ratio, 0.88)));
+}
+
+/* Fix 1: Panel and card point at each other (DOM targets outlined in --terracotta 2px offset 3px) */
+.sb-plate[data-focus="style"] .sb-diorama-inner {
+  outline: 2px solid var(--terracotta); outline-offset: 3px;
+}
+.sb-plate[data-focus="effects"] .sb-world-backdrop {
+  outline: 2px solid var(--terracotta); outline-offset: -4px;
+}
+.sb-plate[data-focus="scene"] .sb-world {
+  outline: 2px solid var(--terracotta); outline-offset: -3px;
+}
+
+/* Fix 2: No texture or crease overlay over a user's own photo */
+[data-photo="mine"] .window::after,
+[data-photo="mine"] .sb-diorama-inner::after { display: none !important; }
+
+/* ---- State B Five-Row Layers Panel (352px wide, bottom flush with plate) ---- */
+.sb-panel {
+  background: var(--bg-card);
+  border: 1px solid rgba(66, 37, 29, 0.16);
+  border-radius: 18px;
+  box-shadow: var(--shadow-paper);
+  display: flex; flex-direction: column; min-height: 0;
+  height: clamp(500px, calc(100svh - 196px), 640px);
+  overflow: hidden;
+}
+.sb-panel-head {
+  flex: none; height: 48px; padding: 0 18px;
+  border-bottom: 1px solid rgba(66, 37, 29, 0.12);
+  display: flex; align-items: center; justify-content: space-between;
+}
+.sb-panel-title { font-family: var(--font-serif); font-weight: 700; font-size: 16px; color: var(--ink-brown); }
+.sb-panel-count {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 11px; color: var(--ink-muted); letter-spacing: 0.08em;
+}
+.sb-panel-rows {
+  flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
+  display: flex; flex-direction: column;
+}
+.sb-layer-row {
+  position: relative; flex: 1 0 56px;
+  display: flex; flex-direction: column;
+}
+.sb-layer-row.is-open { flex: 0 0 auto; }
+.sb-layer-row + .sb-layer-row::before {
+  content: ""; position: absolute; left: 16px; right: 16px; top: 0;
+  height: 1px; background: rgba(66, 37, 29, 0.12);
+}
+.sb-layer-trigger {
+  width: 100%; min-height: 56px; padding: 10px 16px; border: 0; background: transparent;
+  display: grid; grid-template-columns: 28px 1fr 16px; align-items: center; gap: 6px;
+  text-align: left; cursor: pointer; font-family: inherit; color: var(--ink-brown);
+}
+.sb-layer-trigger:hover { background: rgba(66, 37, 29, 0.03); }
+.sb-layer-num {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 11px; font-weight: 600; color: var(--terracotta);
+}
+.sb-layer-meta { display: flex; flex-direction: column; min-width: 0; }
+.sb-layer-name { font-size: 15px; font-weight: 500; line-height: 1.25; color: var(--ink-brown); }
+.sb-layer-val {
+  font-size: 13px; line-height: 1.25; color: var(--ink-muted);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.sb-layer-chev { transition: transform 180ms var(--ease-paper); color: var(--ink-muted); }
+.sb-layer-row.is-open .sb-layer-chev { transform: rotate(180deg); color: var(--terracotta); }
+
+.sb-layer-body { padding: 4px 16px 14px 44px; }
+.sb-row-controls { display: flex; flex-direction: column; gap: 8px; }
+.sb-sub-label {
+  margin: 4px 0 0; font-size: 11px; font-weight: 700; letter-spacing: 0.06em;
+  text-transform: uppercase; color: var(--ink-muted);
+}
+.sb-chip-row { display: flex; flex-wrap: wrap; gap: 6px; }
+.sb-pill {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 4px 10px;
+  border-radius: 8px; border: 1px solid var(--border-paper); background: var(--bg-ivory);
+  color: var(--ink-brown); font: 500 12.5px var(--font-sans); cursor: pointer;
+}
+.sb-pill:hover { border-color: var(--terracotta); }
+.sb-pill[aria-pressed="true"] {
+  background: #FBE9DF; border-color: var(--terracotta); color: var(--burgundy); font-weight: 700;
+}
+.sb-pill:disabled { opacity: 0.45; cursor: default; }
+.sb-swatch-dot { width: 12px; height: 12px; border-radius: 3px; background: var(--swatch-bg, var(--terracotta)); border: 1px solid var(--ink-brown); }
+.sb-input {
+  width: 100%; min-height: 40px; padding: 6px 10px; border-radius: 8px;
+  border: 1.5px solid var(--border-strong); background: var(--bg-ivory); color: var(--ink-brown);
+  font: 500 14px var(--font-sans);
+}
+.sb-range { width: 100%; accent-color: var(--burgundy); min-height: 32px; }
+
+/* Panel Footer: 56px burgundy Record 8s clip + 48px quiet Save still */
+.sb-panel-foot {
+  flex: none; padding: 12px 16px 14px;
+  border-top: 1px solid rgba(66, 37, 29, 0.12);
+  background: var(--bg-card);
+  display: flex; flex-direction: column; gap: 8px;
+}
+.sb-btn-record {
+  width: 100%; height: 56px; border-radius: 10px; cursor: pointer;
+  border: 2px solid var(--ink-brown);
+  background: var(--burgundy); color: var(--bg-ivory);
+  font: 700 15px var(--font-sans);
+  box-shadow: 0 3px 0 rgba(66, 37, 29, 0.28);
+  transition: transform 140ms, background-color 140ms;
+}
+.sb-btn-record:hover { background: var(--burgundy-hover); transform: translateY(-1px); }
+.sb-btn-still {
+  width: 100%; height: 48px; border-radius: 10px; cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center; text-decoration: none;
+  border: 1.5px solid var(--border-paper); background: transparent; color: var(--ink-brown);
+  font: 600 14px var(--font-sans);
+}
+.sb-btn-still:hover { border-color: var(--ink-brown); background: rgba(66, 37, 29, 0.04); }
+.sb-clip-working { display: flex; flex-direction: column; gap: 6px; padding: 8px 0; }
+.sb-clip-working-top { display: flex; justify-content: space-between; align-items: center; font-size: 13px; font-weight: 700; }
+.sb-clip-stop { border: 1px solid var(--border-strong); background: var(--bg-ivory); border-radius: 6px; padding: 4px 10px; font: 600 12px var(--font-sans); cursor: pointer; }
+.sb-bar-track { height: 8px; border-radius: 999px; background: var(--bg-parchment); overflow: hidden; }
+.sb-bar-fill { height: 100%; background: var(--terracotta); transition: width 120ms linear; }
+
 /* ---- The Plate (max-width 1208, height 344 including 36px bottom mono rail) ---- */
-.sb-plate-wrap { width: 100%; max-width: 1208px; margin: 24px auto 0; }
+.sb-plate-wrap { width: 100%; margin: 0 auto; }
 .sb-plate {
   position: relative; width: 100%; height: 344px;
   display: flex; flex-direction: column;
@@ -352,7 +506,12 @@
   .sb-stage-shell { padding: 8px 16px 16px; justify-content: flex-start; }
   .sb-hero-head h1 { font-size: 32px; line-height: 1.08; }
   .sb-subhead { font-size: 14.5px; line-height: 22px; }
-  .sb-plate-wrap { margin-top: 16px; }
+  .sb-workspace { margin-top: 16px; }
+  [data-view="b"] .sb-workspace { grid-template-columns: 1fr; gap: 16px; }
+  [data-view="b"] .sb-plate { height: 320px; }
+  [data-view="b"] .sb-panel { height: auto; max-height: none; }
+  .sb-editor-head { flex-direction: column; gap: 4px; }
+  .sb-editor-title { font-size: 22px; }
   .sb-plate { height: 276px; border-radius: 16px; }
   .sb-pine-l1, .sb-pine-r1 { width: 52px; }
   .sb-pine-l2, .sb-pine-r2, .sb-signpost, .sb-lamp { display: none; }
