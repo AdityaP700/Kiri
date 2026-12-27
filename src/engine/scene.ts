@@ -2,7 +2,7 @@ import type { Depth } from './cut';
 import { OW, WIDTH, type Sheet, type Stack } from './draw';
 import { freeSheet, makeLayers, type Material } from './layers';
 import { blankCanvas, free, pen } from './photo';
-import { deriveParallaxPlanes, pixelizeToCanvas, type PixelPresetId } from './pixelize';
+import { deriveParallaxPlanes, gridForPreset, pixelizeToCanvas, type PixelPresetId } from './pixelize';
 import { EngineError, type Design, type Scene } from './types';
 
 /** The photo and its depth, shared by every cut made from them. */
@@ -13,8 +13,19 @@ export class Source implements Material {
   release(): void { if (--this.users) return; free(this.photo); if (this.whole) free(this.whole); }
 }
 
-function shrunk(image: HTMLCanvasElement, width: number): HTMLCanvasElement {
-  const w = Math.round(OW * width / WIDTH), c = blankCanvas(w, Math.round(w * image.height / image.width)), x = pen(c);
+function shrunk(image: HTMLCanvasElement, width: number, cells?: { w: number; h: number }): HTMLCanvasElement {
+  const target = Math.max(1, Math.round(OW * width / WIDTH));
+  if (cells) {
+    // Whole-divisor shrink only so cell edges never land on half pixels.
+    const k = Math.max(1, Math.floor(image.width / target));
+    const nw = Math.max(1, Math.round(image.width / k));
+    const nh = Math.max(1, Math.round(image.height / k));
+    const c = blankCanvas(nw, nh), x = pen(c);
+    x.imageSmoothingEnabled = false;
+    x.drawImage(image, 0, 0, nw, nh);
+    return c;
+  }
+  const c = blankCanvas(target, Math.round(target * image.height / image.width)), x = pen(c);
   x.imageSmoothingQuality = 'high'; x.drawImage(image, 0, 0, c.width, c.height);
   return c;
 }
@@ -41,7 +52,7 @@ export class PaperScene implements Scene, Stack {
     if (step >= WIDTH || !this.source) return this.layers;
     let had = this.small.get(step);
     this.small.delete(step);
-    had ??= this.layers.map(({ image, shadow }) => ({ image: shrunk(image, step), shadow }));
+    had ??= this.layers.map(({ image, shadow, cells }) => ({ image: shrunk(image, step, cells), shadow, cells }));
     this.small.set(step, had);
     for (const [old, sheets] of this.small) if (this.small.size > 2) { sheets.forEach(s => free(s.image)); this.small.delete(old); }
     return had;
@@ -72,9 +83,10 @@ export async function cutScene(
   source.hold();
   let pix: HTMLCanvasElement | null = null;
   try {
+    const cells = preset === 'original' ? undefined : gridForPreset(source.photo.width, source.photo.height, preset);
     const material: Material = preset === 'original'
       ? source
-      : { photo: (pix = pixelizeToCanvas(source.photo, preset)), depth: source.depth, whole: null };
+      : { photo: (pix = pixelizeToCanvas(source.photo, preset)), depth: source.depth, whole: null, cells };
     const planes = deriveParallaxPlanes(material.photo);
     const { layers, busyTop, flat } = await makeLayers(material, design, signal);
     return new PaperScene(aspect, layers, busyTop, source, flat, planes);

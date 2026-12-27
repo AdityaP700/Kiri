@@ -6,7 +6,7 @@ import { LOOP, type DecorationId, type Design, type PaperId, type Seal, type Vie
 // Everything is measured in a space 1080 wide and scaled to the canvas at the end.
 
 /** One sheet of paper, ready to draw. */
-export interface Sheet { image: HTMLCanvasElement; shadow: HTMLCanvasElement | null }
+export interface Sheet { image: HTMLCanvasElement; shadow: HTMLCanvasElement | null; cells?: { w: number; h: number } }
 /** What the drawing needs to know about a scene. */
 export interface Stack {
   readonly aspect: number;
@@ -175,21 +175,29 @@ function paint(g: CanvasRenderingContext2D, S: Stack, D: Design, v: View): void 
     const planeZ = [0.85, 0.5, 0.2] as const;
 
     const sheet = (i: number) => {
-      const k = i || S.flat ? up(i || 1) : 1, { image, shadow } = layers[i];
+      const k = i || S.flat ? up(i || 1) : 1, { image, shadow, cells } = layers[i];
       const lean = () => { if (D.wonky && (i || S.flat)) { g.translate(0, OH / 2); g.rotate([.028, -.034, .022, -.026][i % 4]); g.translate([14, -18, 10][i % 3], -OH / 2 + 8); } };
       if (shadow) standing(zOf(i), k, () => { lean(); g.globalAlpha = .42; g.drawImage(shadow, -OW / 2 + 14, -OH / 2 + 16, OW, OH); g.globalAlpha = 1; });
+      const cellPx = cells ? Math.max(1, Math.round(fit * OW / cells.w)) : 0;
+      const ow = cells ? cellPx * cells.w / fit : OW;
+      const oh = cells ? cellPx * cells.h / fit : OH;
       if (i === 0 && S.planes && S.planes.length === 3 && (driftX !== 0 || driftY !== 0)) {
         standing(zOf(i), k, () => {
           lean();
           g.imageSmoothingEnabled = false;
           for (let p = 0; p < 3; p++) {
             const factor = 1 - planeZ[p];
-            g.drawImage(S.planes![p], -OW / 2 + driftX * factor, -OH / 2 + driftY * factor, OW, OH);
+            g.drawImage(S.planes![p], -ow / 2 + driftX * factor, -oh / 2 + driftY * factor, ow, oh);
           }
           g.imageSmoothingEnabled = true;
         });
       } else {
-        standing(zOf(i), k, () => { lean(); g.drawImage(image, -OW / 2, -OH / 2, OW, OH); });
+        standing(zOf(i), k, () => {
+          lean();
+          g.imageSmoothingEnabled = false;
+          g.drawImage(image, -ow / 2, -oh / 2, ow, oh);
+          g.imageSmoothingEnabled = true;
+        });
       }
     };
     const bits = (z: number, lot: number) => {

@@ -415,8 +415,23 @@ export function deriveParallaxPlanes(source: HTMLCanvasElement): HTMLCanvasEleme
 }
 
 /**
- * Non-destructively converts any image/canvas into a crisp upscaled pixel-art canvas
- * matching the source dimensions, leaving the original untouched.
+ * Computes the pixel grid dimensions for a source size and preset.
+ */
+export function gridForPreset(
+  sw: number,
+  sh: number,
+  presetId: Exclude<PixelPresetId, 'original'>,
+): { w: number; h: number } {
+  const preset = PIXEL_PRESETS[presetId];
+  const aspect = sw / Math.max(1, sh);
+  const w = aspect >= 1 ? preset.grid : Math.max(24, Math.round(preset.grid * aspect));
+  const h = aspect >= 1 ? Math.max(24, Math.round(preset.grid / aspect)) : preset.grid;
+  return { w, h };
+}
+
+/**
+ * Non-destructively converts any image/canvas into a whole-cell integer-upscaled pixel-art canvas,
+ * leaving the original untouched.
  */
 export function pixelizeToCanvas(
   source: HTMLImageElement | HTMLCanvasElement | ImageBitmap,
@@ -425,20 +440,21 @@ export function pixelizeToCanvas(
   const sw = 'naturalWidth' in source ? source.naturalWidth || source.width : source.width;
   const sh = 'naturalHeight' in source ? source.naturalHeight || source.height : source.height;
   const out = document.createElement('canvas');
-  out.width = sw;
-  out.height = sh;
-  const octx = out.getContext('2d');
-  if (!octx) return out;
 
   if (presetId === 'original') {
-    octx.drawImage(source, 0, 0, sw, sh);
+    out.width = sw;
+    out.height = sh;
+    out.getContext('2d')?.drawImage(source, 0, 0, sw, sh);
     return out;
   }
 
   const preset = PIXEL_PRESETS[presetId];
-  const aspect = sw / Math.max(1, sh);
-  const gw = aspect >= 1 ? preset.grid : Math.max(24, Math.round(preset.grid * aspect));
-  const gh = aspect >= 1 ? Math.max(24, Math.round(preset.grid / aspect)) : preset.grid;
+  const { w: gw, h: gh } = gridForPreset(sw, sh, presetId);
+  const scale = Math.max(1, Math.round(sw / gw));
+  out.width = gw * scale;
+  out.height = gh * scale;
+  const octx = out.getContext('2d');
+  if (!octx) return out;
 
   const small = document.createElement('canvas');
   small.width = gw;
@@ -453,7 +469,7 @@ export function pixelizeToCanvas(
   sctx.putImageData(new ImageData(res.data, gw, gh), 0, 0);
 
   octx.imageSmoothingEnabled = false;
-  octx.drawImage(small, 0, 0, sw, sh);
+  octx.drawImage(small, 0, 0, out.width, out.height);
   small.width = small.height = 0; // release temporary buffer immediately
   return out;
 }
