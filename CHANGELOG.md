@@ -2,6 +2,14 @@
 
 Newest first. Written for the person who owns Shoebox, not for programmers.
 
+## Step 4.0.4: Face-driven grid resolution budget
+**What changed:** Added an optional `face?: FaceBox` parameter to `gridForPreset`, `pixelizeToCanvas`, and `cutScene` that scales the pixel grid up whenever the smallest detected face would get fewer than 24 cells tall, clamping the long edge at 320 while keeping preset grid numbers unchanged as the floor.
+**Why:** Ensures small faces in group photographs get enough cells for readable eyes and mouths while leaving portraits at their crisp default grid.
+**See it:** `npm run build` then `npm run serve:out`, open http://localhost:4173
+**Files:** `src/engine/pixelize.ts`, `src/engine/scene.ts`, `CHANGELOG.md`
+**Checked:** `npm run typecheck` (pass), `npx eslint src/` (pass), `npx vitest run --project node` (59/59 pass).
+**Made by:** Antigravity
+
 ## Step 4.0.3: Percentile contrast stretch and 10–12 colour palettes
 **What changed:** Added a 2nd-to-98th luminance percentile contrast stretch (`stretch()`) as the first pass inside `pixelizePixels` before sharpening and grading, and tightened adaptive k-means palette counts (`storybook: 12`, `winter: 12`, `cozyLights: 10`, `classic16: 10`) while leaving `retroXmas` and its curated 16-colour palette unchanged.
 **Why:** Gives each photo full dynamic range and crisp, distinct colour steps instead of muddy gradients across 20–24 near-identical tones.

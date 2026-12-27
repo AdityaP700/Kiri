@@ -2,7 +2,7 @@ import type { Depth } from './cut';
 import { OW, WIDTH, type Sheet, type Stack } from './draw';
 import { freeSheet, makeLayers, type Material } from './layers';
 import { blankCanvas, free, pen } from './photo';
-import { deriveParallaxPlanes, gridForPreset, pixelizeToCanvas, type PixelPresetId } from './pixelize';
+import { deriveParallaxPlanes, gridForPreset, pixelizeToCanvas, type FaceBox, type PixelPresetId } from './pixelize';
 import { EngineError, type Design, type Scene } from './types';
 
 /** The photo and its depth, shared by every cut made from them. */
@@ -79,14 +79,15 @@ export async function cutScene(
   design: Design,
   signal?: AbortSignal,
   preset: PixelPresetId = 'original',
+  face?: FaceBox,
 ): Promise<PaperScene> {
   source.hold();
   let pix: HTMLCanvasElement | null = null;
   try {
-    const cells = preset === 'original' ? undefined : gridForPreset(source.photo.width, source.photo.height, preset);
+    const cells = preset === 'original' ? undefined : gridForPreset(source.photo.width, source.photo.height, preset, face);
     const material: Material = preset === 'original'
       ? source
-      : { photo: (pix = pixelizeToCanvas(source.photo, preset)), depth: source.depth, whole: null, cells };
+      : { photo: (pix = pixelizeToCanvas(source.photo, preset, face)), depth: source.depth, whole: null, cells };
     const planes = deriveParallaxPlanes(material.photo);
     const { layers, busyTop, flat } = await makeLayers(material, design, signal);
     return new PaperScene(aspect, layers, busyTop, source, flat, planes);

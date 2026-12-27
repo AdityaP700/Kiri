@@ -468,18 +468,39 @@ export function deriveParallaxPlanes(source: HTMLCanvasElement): HTMLCanvasEleme
   });
 }
 
+export interface FaceBox {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
 /**
  * Computes the pixel grid dimensions for a source size and preset.
+ * When the smallest detected face is supplied, scales the grid up so that face
+ * gets at least 24 cells tall (clamping the long edge at 320).
  */
 export function gridForPreset(
   sw: number,
   sh: number,
   presetId: Exclude<PixelPresetId, 'original'>,
+  face?: FaceBox,
 ): { w: number; h: number } {
   const preset = PIXEL_PRESETS[presetId];
   const aspect = sw / Math.max(1, sh);
-  const w = aspect >= 1 ? preset.grid : Math.max(24, Math.round(preset.grid * aspect));
-  const h = aspect >= 1 ? Math.max(24, Math.round(preset.grid / aspect)) : preset.grid;
+  let longEdge = preset.grid;
+  let w = aspect >= 1 ? longEdge : Math.max(24, Math.round(longEdge * aspect));
+  let h = aspect >= 1 ? Math.max(24, Math.round(longEdge / aspect)) : longEdge;
+
+  if (face && face.h > 0 && sh > 0) {
+    const cells = Math.round((face.h / sh) * h);
+    if (cells < 24) {
+      const targetLong = Math.min(320, Math.round(longEdge * (24 / Math.max(1, cells))));
+      longEdge = Math.max(longEdge, targetLong);
+      w = aspect >= 1 ? longEdge : Math.max(24, Math.round(longEdge * aspect));
+      h = aspect >= 1 ? Math.max(24, Math.round(longEdge / aspect)) : longEdge;
+    }
+  }
   return { w, h };
 }
 
@@ -490,6 +511,7 @@ export function gridForPreset(
 export function pixelizeToCanvas(
   source: HTMLImageElement | HTMLCanvasElement | ImageBitmap,
   presetId: PixelPresetId,
+  face?: FaceBox,
 ): HTMLCanvasElement {
   const sw = 'naturalWidth' in source ? source.naturalWidth || source.width : source.width;
   const sh = 'naturalHeight' in source ? source.naturalHeight || source.height : source.height;
@@ -503,7 +525,7 @@ export function pixelizeToCanvas(
   }
 
   const preset = PIXEL_PRESETS[presetId];
-  const { w: gw, h: gh } = gridForPreset(sw, sh, presetId);
+  const { w: gw, h: gh } = gridForPreset(sw, sh, presetId, face);
   const scale = Math.max(1, Math.round(sw / gw));
   out.width = gw * scale;
   out.height = gh * scale;
