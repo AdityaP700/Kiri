@@ -2,6 +2,14 @@
 
 Newest first. Written for the person who owns Shoebox, not for programmers.
 
+## Step 4.0.1: Palette-bounded edge pass and dither off on faces
+**What changed:** Replaced the pre-quantize Sobel darkening pass with a post-quantize palette-step edge pass that can never emit off-palette colours, and turned Bayer dithering off (`dither: 0`) across all five presets while preserving the guarded code path.
+**Why:** Stops faces from darkening globally or picking up noisy speckled cells on adaptive palettes.
+**See it:** `npm run build` then `npm run serve:out`, open http://localhost:4173
+**Files:** `src/engine/pixelize.ts`, `CHANGELOG.md`
+**Checked:** `npm run typecheck` (pass), `npx eslint src/` (pass), `npx vitest run --project node` (59/59 pass).
+**Made by:** Antigravity
+
 ## Step 3.0: Two states, the cut inside the plate, and motion that matches the paper
 **What changed:** Added generated `linear()` CSS spring tokens from the six DESIGN.md spring feels, wired Motion mini `useAnimate` for the drop bar's drag reaction and the State B Layers panel entrance with staggered rows, added guarded React 19.3 View Transitions for A-to-B only when the canvas is still, and added zero-model three-plane parallax (`3px` drift, capped at `6px`) derived from the existing Sobel pass inside the 8-second loop. Every new motion mechanism has an explicit `prefers-reduced-motion` branch.
 **Why:** Makes DOM transitions and canvas paper movement agree on the exact same physical springs while keeping the printed photo gently alive with zero new packages or shaders.

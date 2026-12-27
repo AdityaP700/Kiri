@@ -64,7 +64,7 @@ export const PIXEL_PRESETS: Readonly<Record<Exclude<PixelPresetId, 'original'>, 
     tagline: 'Warm, soft keepsake pixels',
     grid: 104,
     colors: 24,
-    dither: 0.15,
+    dither: 0,
     sharpen: 0.34,
     outline: 0.08,
     grade: { warm: 0.08, sat: 1.08, contrast: 1.07, liftL: 0.015 },
@@ -76,7 +76,7 @@ export const PIXEL_PRESETS: Readonly<Record<Exclude<PixelPresetId, 'original'>, 
     tagline: 'Cool snowy palette',
     grid: 98,
     colors: 20,
-    dither: 0.20,
+    dither: 0,
     sharpen: 0.32,
     outline: 0.08,
     grade: { warm: -0.07, sat: 0.94, contrast: 1.07, liftL: 0.025, tint: [221, 208, 229, 0.11] },
@@ -88,7 +88,7 @@ export const PIXEL_PRESETS: Readonly<Record<Exclude<PixelPresetId, 'original'>, 
     tagline: 'Limited vintage holiday palette',
     grid: 88,
     colors: 16,
-    dither: 0.24,
+    dither: 0,
     sharpen: 0.36,
     outline: 0.14,
     grade: { warm: 0.06, sat: 1.12, contrast: 1.08, liftL: 0.01 },
@@ -100,7 +100,7 @@ export const PIXEL_PRESETS: Readonly<Record<Exclude<PixelPresetId, 'original'>, 
     tagline: 'Warm amber & burgundy glow',
     grid: 98,
     colors: 20,
-    dither: 0.18,
+    dither: 0,
     sharpen: 0.32,
     outline: 0.08,
     grade: { warm: 0.14, sat: 1.13, contrast: 1.09, liftL: 0.0, tint: [231, 173, 98, 0.11] },
@@ -112,7 +112,7 @@ export const PIXEL_PRESETS: Readonly<Record<Exclude<PixelPresetId, 'original'>, 
     tagline: 'Stronger pixel grid & crisp outlines',
     grid: 78,
     colors: 16,
-    dither: 0.26,
+    dither: 0,
     sharpen: 0.42,
     outline: 0.20,
     grade: { warm: 0.02, sat: 1.14, contrast: 1.12, liftL: 0.0 },
@@ -285,56 +285,64 @@ export function pixelizePixels(
   const crisp = unsharpMask(src, width, height, preset.sharpen);
   applyGrade(crisp, preset.grade);
 
-  const palette: PaletteEntry[] = preset.fixedPalette
+  const palette: PaletteEntry[] = (preset.fixedPalette
     ? preset.fixedPalette.map(rgb => ({ rgb, lab: rgbToOklab(rgb[0], rgb[1], rgb[2]) }))
-    : kmeansOklab(crisp, preset.colors);
+    : kmeansOklab(crisp, preset.colors)
+  ).sort((a, b) => a.lab[0] - b.lab[0]);
 
-  let edge: Float32Array | null = null;
-  if (preset.outline > 0) {
-    edge = new Float32Array(width * height);
-    const lum = new Float32Array(width * height);
-    for (let i = 0; i < width * height; i++) {
-      lum[i] = (0.299 * crisp[i * 4] + 0.587 * crisp[i * 4 + 1] + 0.114 * crisp[i * 4 + 2]) / 255;
-    }
-    for (let y = 1; y < height - 1; y++) {
-      for (let x = 1; x < width - 1; x++) {
-        const gx = -lum[(y - 1) * width + (x - 1)] + lum[(y - 1) * width + (x + 1)]
-          - 2 * lum[y * width + (x - 1)] + 2 * lum[y * width + (x + 1)]
-          - lum[(y + 1) * width + (x - 1)] + lum[(y + 1) * width + (x + 1)];
-        const gy = -lum[(y - 1) * width + (x - 1)] - 2 * lum[(y - 1) * width + x] - lum[(y - 1) * width + (x + 1)]
-          + lum[(y + 1) * width + (x - 1)] + 2 * lum[(y + 1) * width + x] + lum[(y + 1) * width + (x + 1)];
-        const mag = Math.hypot(gx, gy);
-        edge[y * width + x] = mag > 0.44 ? Math.min(1, (mag - 0.44) * 1.35) : 0;
+  const totalCells = width * height;
+  const indices = new Uint16Array(totalCells);
+  const opaque = new Uint8Array(totalCells);
+  const ditherAmp = preset.dither * 0.13;
+
+  // Step 1: quantize every opaque cell to a sorted palette index (darkest -> lightest).
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const idx = y * width + x;
+      const i = idx * 4;
+      if (crisp[i + 3] < 16) continue;
+      opaque[idx] = 1;
+
+      const [L0, a, b] = rgbToOklab(crisp[i], crisp[i + 1], crisp[i + 2]);
+      const L = ditherAmp > 0 ? L0 + BAYER4[(y & 3) * 4 + (x & 3)] * ditherAmp : L0;
+
+      let bestIdx = 0, bd = 1e9;
+      for (let p = 0; p < palette.length; p++) {
+        const q = palette[p].lab;
+        const d = (L - q[0]) ** 2 * 1.35 + (a - q[1]) ** 2 + (b - q[2]) ** 2;
+        if (d < bd) { bd = d; bestIdx = p; }
       }
+      indices[idx] = bestIdx;
     }
   }
 
+  // Step 2: palette-bounded edge pass (cannot leave the palette).
   const out = new Uint8ClampedArray(crisp.length);
-  const ditherAmp = preset.dither * 0.13;
   const used = new Set<number>();
+  const doEdge = preset.outline > 0;
 
   for (let y = 0; y < height; y++) {
     for (let x = 0; x < width; x++) {
       const idx = y * width + x;
       const i = idx * 4;
-      const alpha = crisp[i + 3];
-      if (alpha < 16) { out[i + 3] = 0; continue; }
+      if (!opaque[idx]) { out[i + 3] = 0; continue; }
 
-      const [L0, a, b] = rgbToOklab(crisp[i], crisp[i + 1], crisp[i + 2]);
-      let L = L0 + BAYER4[(y & 3) * 4 + (x & 3)] * ditherAmp;
-      if (edge && edge[idx] > 0) L -= edge[idx] * preset.outline * 0.42;
-
-      let best = palette[0], bd = 1e9;
-      for (let p = 0; p < palette.length; p++) {
-        const q = palette[p].lab;
-        const d = (L - q[0]) ** 2 * 1.35 + (a - q[1]) ** 2 + (b - q[2]) ** 2;
-        if (d < bd) { bd = d; best = palette[p]; }
+      let palIdx = indices[idx];
+      if (doEdge) {
+        let maxDiff = 0;
+        if (x > 0 && opaque[idx - 1]) maxDiff = Math.max(maxDiff, Math.abs(palIdx - indices[idx - 1]));
+        if (x + 1 < width && opaque[idx + 1]) maxDiff = Math.max(maxDiff, Math.abs(palIdx - indices[idx + 1]));
+        if (y > 0 && opaque[idx - width]) maxDiff = Math.max(maxDiff, Math.abs(palIdx - indices[idx - width]));
+        if (y + 1 < height && opaque[idx + width]) maxDiff = Math.max(maxDiff, Math.abs(palIdx - indices[idx + width]));
+        if (maxDiff >= 2 && palIdx > 0) palIdx -= 1;
       }
-      out[i] = best.rgb[0];
-      out[i + 1] = best.rgb[1];
-      out[i + 2] = best.rgb[2];
-      out[i + 3] = alpha;
-      used.add((best.rgb[0] << 16) | (best.rgb[1] << 8) | best.rgb[2]);
+
+      const rgb = palette[palIdx].rgb;
+      out[i] = rgb[0];
+      out[i + 1] = rgb[1];
+      out[i + 2] = rgb[2];
+      out[i + 3] = crisp[i + 3];
+      used.add((rgb[0] << 16) | (rgb[1] << 8) | rgb[2]);
     }
   }
 
