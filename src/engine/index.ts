@@ -3,6 +3,7 @@ import { canRecord, clip, picture, record } from './clip';
 import { depthOf, helperReady, NEWER } from './depth';
 import { draw, seal, size } from './draw';
 import { fonts } from './fonts';
+import { helperTotalBytes, prefetchHelper } from './helper';
 import { looks } from './looks';
 import { blankCanvas, free, loadImage, openPhoto, pen, print } from './photo';
 import { PIXEL_PRESETS, PIXEL_PRESET_LIST, type PixelPresetId } from './pixelize';
@@ -11,7 +12,7 @@ import { asEngineError, check } from './signal';
 import type { Design, Engine, Progress, SampleId, Scene } from './types';
 
 export * from './types';
-export { looks, PIXEL_PRESETS, PIXEL_PRESET_LIST, type PixelPresetId };
+export { looks, helperTotalBytes, prefetchHelper, PIXEL_PRESETS, PIXEL_PRESET_LIST, type PixelPresetId };
 
 let running: AbortController | null = null;
 

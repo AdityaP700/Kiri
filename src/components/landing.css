@@ -331,6 +331,11 @@
   color: var(--ink-muted);
   font-variant-numeric: tabular-nums;
 }
+.sb-plate-rail-progress { justify-content: space-between; }
+.sb-rail-bar {
+  position: absolute; left: 0; bottom: 0; height: 2px;
+  background: var(--terracotta); transition: width 120ms linear;
+}
 .sb-rail-items { display: inline-flex; align-items: center; gap: 10px; }
 .sb-rail-dot { width: 3px; height: 3px; border-radius: 50%; background: currentColor; opacity: 0.6; }
 

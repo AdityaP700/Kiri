@@ -1,10 +1,12 @@
 'use client';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { prefetchHelper } from '@/engine';
 import { Flight } from './flight';
 import { LayersPanel } from './layers-panel';
 import { Nav } from './nav';
 import { Note } from './note';
 import { PaperBox } from './paper-box';
+import { PlateRail } from './plate-rail';
 import { shoebox } from './shoebox';
 import { layoutOf, stateOf } from './store';
 import { usePhotoIn } from './use-photo-in';
@@ -39,10 +41,33 @@ export function Shoebox({ children }: { children?: ReactNode }) {
   const designLine = useShoebox(s => s.design.line);
   const problem = useShoebox(s => s.problem);
   const working = useShoebox(s => !!s.job);
+  const opened = useShoebox(s => s.opened);
+  const boxPhase = useShoebox(s => s.box);
+  const illustrated = useShoebox(s => s.illustrated);
   const over = useShoebox(s => s.over);
   const news = useShoebox(s => s.news);
 
   const [from, setFrom] = useState<DOMRect | null>(null);
+
+  // Idle prefetch of the 41 MB cutter after first paint (no UI change).
+  useEffect(() => {
+    const ric = (window as unknown as { requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number }).requestIdleCallback;
+    const cancelRic = (window as unknown as { cancelIdleCallback?: (id: number) => void }).cancelIdleCallback;
+    if (ric) {
+      const id = ric(() => { void prefetchHelper(); }, { timeout: 4000 });
+      return () => cancelRic?.(id);
+    }
+    const id = window.setTimeout(() => { void prefetchHelper(); }, 2000);
+    return () => window.clearTimeout(id);
+  }, []);
+
+  // Fixed sequence: 600ms after the reveal settles (user's box or illustrated keepsake open), view becomes 'b'.
+  useEffect(() => {
+    if (view !== 'a' || working || boxPhase !== 'open') return;
+    if (!opened && !illustrated) return;
+    const id = window.setTimeout(() => { shoebox.setView('b'); }, 600);
+    return () => window.clearTimeout(id);
+  }, [view, working, boxPhase, opened, illustrated]);
 
   const remember = useCallback(() => {
     const r = dropBarRef.current?.getBoundingClientRect();
@@ -112,6 +137,7 @@ export function Shoebox({ children }: { children?: ReactNode }) {
             <WinterScene
               focusTarget={view === 'b' ? focus : null}
               dimmed={working}
+              rail={<PlateRail />}
               overlay={problem ? (
                 <div className="sb-plate-note">
                   <Note kind={problem} onChoose={choose} onRetry={retry} />

@@ -2,6 +2,14 @@
 
 Newest first. Written for the person who owns Shoebox, not for programmers.
 
+## Step 3.0.4: The cut happens inside the plate — prefetch, byte rail, and reveal-to-editor
+**What changed:** Added idle prefetching of the local cutter on page load (`prefetchHelper()`), turned the plate's bottom mono rail into a real byte-accurate progress rail (`FETCHING CUTTER` on first visit, `CUTTING · <ms> MS` on repeat visits), dimmed the winter backdrop to 0.88 while snow keeps falling during a cut, and timed the transition from State A to State B 600ms after the in-canvas reveal settles.
+**Why:** Keeps the entire journey inside one living keepsake world with honest progress and zero redirects.
+**See it:** `npm run build` then `npm run serve:out`, open http://localhost:4173
+**Files:** `src/engine/helper.ts`, `src/engine/index.ts`, `src/components/plate-rail.tsx`, `src/components/hero.tsx`, `src/components/landing.css`, `CHANGELOG.md`
+**Checked:** `npx tsc --noEmit` (pass), `npx eslint src/` (pass).
+**Made by:** Antigravity
+
 ## Step 3.0.3: State B — five-row Layers panel and the three fixes
 **What changed:** Built the State B editor layout (plate on the left, 352px five-row Layers panel on the right with Style open by default, plus Record 8s clip and Save still in the panel footer). Clicking any row (01 Style through 05 Scene) highlights its matching target on the card in terracotta, the print fills the mat, and user photos stay clean without paper crease lines.
 **Why:** Turns editing into a calm, bottom-aligned workspace where every control visibly points to what it changes on the keepsake.

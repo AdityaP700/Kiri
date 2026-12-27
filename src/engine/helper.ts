@@ -76,6 +76,29 @@ export async function getHelper(files: HelperFile[], on: (part: number) => void)
   }
 }
 
+/** Sum of all helper file sizes in bytes, read from helperFiles(). Never hardcoded. */
+export function helperTotalBytes(): number {
+  return helperFiles().reduce((sum, f) => sum + f.bytes, 0);
+}
+
+let prefetchPromise: Promise<void> | null = null;
+
+/** Downloads the ONNX/WASM cutter during idle on page load with no UI. Swallows errors silently. */
+export function prefetchHelper(): Promise<void> {
+  if (prefetchPromise) return prefetchPromise;
+  prefetchPromise = (async () => {
+    try {
+      const files = helperFiles();
+      if (await helperCached(files)) return;
+      await getHelper(files, () => {});
+    } catch {
+      // Swallow every error silently; a later real drop will retry cleanly.
+      prefetchPromise = null;
+    }
+  })();
+  return prefetchPromise;
+}
+
 /** Drops files left from an older version of the site. */
 async function forgetOthers(cache: Cache, files: HelperFile[]): Promise<void> {
   try { for (const { url } of await cache.keys()) if (!files.some(f => f.url === url)) await cache.delete(url); } catch { /* not important */ }
