@@ -2,6 +2,14 @@
 
 Newest first. Written for the person who owns Shoebox, not for programmers.
 
+## Step 3.0.1: Delete extra sections and nav links
+**What changed:** Removed the below-the-fold sections (How it works, Templates, Our promise, Final CTA) and their navigation links, leaving only the Shoebox brand and a single outlined button in the top bar.
+**Why:** Everything belongs inside the two-state keepsake experience without marketing filler below the fold.
+**See it:** `npm run build` then `npm run serve:out`, open http://localhost:4173
+**Files:** `src/components/sections.tsx` (deleted), `src/components/nav.tsx`, `src/components/hero.tsx`, `src/components/landing.css`, `CHANGELOG.md`
+**Checked:** `npx tsc --noEmit` (pass), `npx eslint src/` (pass), and `src/` grep confirms zero remaining section references.
+**Made by:** Antigravity
+
 ## Step 2.0: Winter Keepsake Editorial landing page & on-device pixel-art photo conversion
 **What changed:** Rebuilt the landing page around the approved warm ivory editorial + 2D pixel-art winter world direction, borrowing the framed paper-diorama photo stage and unified controls. Added self-hosted `Fraunces` + `DM Sans` typography, an immediate `Original` / `Pixel Art` toggle with 5 Shoebox presets (`Storybook Pixels`, `Winter Postcard`, `Retro Christmas`, `Cozy Lights`, `Classic 16-bit`) powered by a zero-dependency perceptual Oklab engine, collapsible live winter `Effects` (`Snowfall`, `Lights`, `Santa`, `Starlight`, `Confetti`), `Surprise me!` & `Start without a photo` paths, the full `MakingTray` and 8-second `SendCard` clip recorder, and below-the-fold storytelling sections (`How it works`, `Explore little worlds`, `Our promise`, Final CTA, Footer).
 **Why:** Turns any ordinary photo into a genuine pixel-art keepsake inside a warm, handcrafted winter world while keeping every photo 100% on-device.

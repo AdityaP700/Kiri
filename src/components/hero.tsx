@@ -7,7 +7,6 @@ import { Nav } from './nav';
 import { Note } from './note';
 import { PaperBox } from './paper-box';
 import { Working } from './scissors-line';
-import { LandingSections } from './sections';
 import { SendCard } from './send-card';
 import { shoebox } from './shoebox';
 import { layoutOf, stateOf, type EffectKey } from './store';
@@ -309,8 +308,6 @@ export function Shoebox({ children }: { children?: ReactNode }) {
         <div className="sb-twig-l" aria-hidden="true"><PixelSprite name="twigLeft" /></div>
         <div className="sb-twig-r" aria-hidden="true"><PixelSprite name="twigRight" /></div>
       </section>
-
-      <LandingSections onStartCreate={scrollToCreate} />
 
       <p className="unseen" role="status" data-testid="news">{news}</p>
       {children}
