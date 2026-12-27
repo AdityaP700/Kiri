@@ -2,6 +2,14 @@
 
 Newest first. Written for the person who owns Shoebox, not for programmers.
 
+## Step 3.0.2: State A — one screen, one object, one action
+**What changed:** Rebuilt the landing view (State A) into a single no-scroll screen at 1440×900: minimal 64px top bar, centered Fraunces headline, 1208×344 winter plate with its 36px mono rail flush inside the bottom edge (`ON-DEVICE · 8S LOOP · FREE`), a doubled-outline 560×56 drop bar with the pencil mark as the only filled control, quiet fallbacks below, and a single-line 40px footer.
+**Why:** Keeps the visitor's eye on the keepsake plate and the single drop action without scrolling or visual competition.
+**See it:** `npm run build` then `npm run serve:out`, open http://localhost:4173
+**Files:** `src/components/store.ts`, `src/components/shoebox.ts`, `src/components/winter-world/winter-scene.tsx`, `src/components/hero.tsx`, `src/components/landing.css`, `CHANGELOG.md`
+**Checked:** `npx tsc --noEmit` (pass), `npx eslint src/` (pass).
+**Made by:** Antigravity
+
 ## Step 3.0.1: Delete extra sections and nav links
 **What changed:** Removed the below-the-fold sections (How it works, Templates, Our promise, Final CTA) and their navigation links, leaving only the Shoebox brand and a single outlined button in the top bar.
 **Why:** Everything belongs inside the two-state keepsake experience without marketing filler below the fold.

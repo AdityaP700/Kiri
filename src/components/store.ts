@@ -25,6 +25,8 @@ export interface ClipState {
 }
 
 export interface PageState {
+  /** Two states and nothing between them: 'a' landing, 'b' editor. */
+  view: 'a' | 'b';
   design: Design;
   /** Undo stack (up to 20 entries). */
   history: readonly Design[];
@@ -64,6 +66,7 @@ export interface PageState {
 }
 
 export type Action =
+  | { do: 'view'; view: 'a' | 'b' }
   | { do: 'booted'; ratio?: number; sheets?: number }
   | { do: 'design'; design: Design; recordHistory?: boolean }
   | { do: 'undo' }
@@ -107,6 +110,7 @@ export const EMPTY_CLIP: ClipState = {
 
 export function next(s: PageState, a: Action): PageState {
   switch (a.do) {
+    case 'view': return s.view === a.view ? s : { ...s, view: a.view };
     case 'booted': return { ...s, booting: false, ratio: a.ratio ?? s.ratio, sheets: a.sheets ?? s.sheets };
     case 'design': {
       const history = a.recordHistory ? [...s.history.slice(-19), s.design] : s.history;
