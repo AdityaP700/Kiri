@@ -1,5 +1,6 @@
 @import "tailwindcss";
 @import "../styles/tokens.css";
+@import "../styles/springs.css";
 @import "../components/landing.css";
 
 /* Self-hosted OFL fonts — zero external requests, 100% CSP compliant */

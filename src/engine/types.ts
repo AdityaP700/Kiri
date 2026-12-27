@@ -58,6 +58,8 @@ export interface Scene {
   readonly aspect: number;
   /** Sheets the photo really split into, which can be fewer than asked for. 1 for a flat picture. */
   readonly sheets: number;
+  /** Optional three Sobel-derived parallax planes (far z=0.85, mid z=0.5, near z=0.2) for zero-model drift. */
+  readonly planes?: readonly HTMLCanvasElement[];
   dispose(): void;
 }
 

@@ -1,5 +1,6 @@
 'use client';
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { startTransition, useCallback, useEffect, useRef, useState, ViewTransition, type ReactNode } from 'react';
+import { useAnimate } from 'motion/react-mini';
 import { prefetchHelper } from '@/engine';
 import { Flight } from './flight';
 import { LayersPanel } from './layers-panel';
@@ -28,7 +29,7 @@ function PencilMark() {
 /** The whole page's <main>, because its state is the state of the box. */
 export function Shoebox({ children }: { children?: ReactNode }) {
   const hero = useRef<HTMLElement>(null);
-  const dropBarRef = useRef<HTMLDivElement>(null);
+  const [dropBarScope, animateDropBar] = useAnimate();
   const fileInput = useRef<HTMLInputElement>(null);
   const cameraInput = useRef<HTMLInputElement>(null);
 
@@ -61,18 +62,44 @@ export function Shoebox({ children }: { children?: ReactNode }) {
     return () => window.clearTimeout(id);
   }, []);
 
-  // Fixed sequence: 600ms after the reveal settles (user's box or illustrated keepsake open), view becomes 'b'.
+  // Fixed sequence: 600ms after the reveal settles, view becomes 'b'.
+  // Guard View Transition: only when canvas is still (no job, box shut) and not reduced motion.
+  const goToView = useCallback((nextView: 'a' | 'b') => {
+    const reduced = typeof window !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const canTransition = nextView === 'b' && !reduced && !shoebox.store.get().job && shoebox.pull.phase === 'shut';
+    if (canTransition) {
+      startTransition(() => shoebox.setView(nextView));
+    } else {
+      shoebox.setView(nextView);
+    }
+  }, []);
+
   useEffect(() => {
     if (view !== 'a' || working || boxPhase !== 'open') return;
     if (!opened && !illustrated) return;
-    const id = window.setTimeout(() => { shoebox.setView('b'); }, 600);
+    const id = window.setTimeout(() => { goToView('b'); }, 600);
     return () => window.clearTimeout(id);
-  }, [view, working, boxPhase, opened, illustrated]);
+  }, [view, working, boxPhase, opened, illustrated, goToView]);
+
+  // Motion mini useAnimate on drop bar reacting to dragged photo (reverses cleanly mid-flight).
+  const wasOver = useRef(false);
+  useEffect(() => {
+    const bar = dropBarScope.current;
+    if (!bar || over === wasOver.current) return;
+    wasOver.current = over;
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const lidEase = (getComputedStyle(document.documentElement).getPropertyValue('--spring-lid').trim() || 'ease-out') as 'easeOut';
+    if (over) {
+      void animateDropBar(bar, { y: [0, -2], scale: [1, 1.01] }, { duration: 0.18, ease: lidEase });
+    } else {
+      void animateDropBar(bar, { y: [-2, 0], scale: [1.01, 1] }, { duration: 0.18, ease: lidEase });
+    }
+  }, [over, animateDropBar, dropBarScope]);
 
   const remember = useCallback(() => {
-    const r = dropBarRef.current?.getBoundingClientRect();
+    const r = dropBarScope.current?.getBoundingClientRect();
     setFrom(r && r.width ? r : null);
-  }, []);
+  }, [dropBarScope]);
 
   const give = useCallback((file: Blob) => {
     remember();
@@ -133,29 +160,35 @@ export function Shoebox({ children }: { children?: ReactNode }) {
 
         {/* Workspace Grid (1 col in State A, 2 cols [plate | 352px panel] in State B — Plate NEVER unmounts) */}
         <div className="sb-workspace">
-          <div className="sb-plate-wrap">
-            <WinterScene
-              focusTarget={view === 'b' ? focus : null}
-              dimmed={working}
-              rail={<PlateRail />}
-              overlay={problem ? (
-                <div className="sb-plate-note">
-                  <Note kind={problem} onChoose={choose} onRetry={retry} />
-                </div>
-              ) : undefined}
-            >
-              <PaperBox hero={hero} />
-            </WinterScene>
-          </div>
+          <ViewTransition name="plate">
+            <div className="sb-plate-wrap">
+              <WinterScene
+                focusTarget={view === 'b' ? focus : null}
+                dimmed={working}
+                rail={<PlateRail />}
+                overlay={problem ? (
+                  <div className="sb-plate-note">
+                    <Note kind={problem} onChoose={choose} onRetry={retry} />
+                  </div>
+                ) : undefined}
+              >
+                <PaperBox hero={hero} />
+              </WinterScene>
+            </div>
+          </ViewTransition>
 
-          {view === 'b' && <LayersPanel />}
+          {view === 'b' && (
+            <ViewTransition name="panel">
+              <LayersPanel />
+            </ViewTransition>
+          )}
         </div>
 
         {/* State A Single Loud Action: Doubled-Outline Drop Bar + Two Quiet Fallbacks */}
         {view === 'a' && (
           <div className="sb-drop-area">
             <div
-              ref={dropBarRef}
+              ref={dropBarScope}
               id="dropzone"
               role="button"
               tabIndex={working ? -1 : 0}

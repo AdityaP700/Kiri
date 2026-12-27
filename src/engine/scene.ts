@@ -2,7 +2,7 @@ import type { Depth } from './cut';
 import { OW, WIDTH, type Sheet, type Stack } from './draw';
 import { freeSheet, makeLayers, type Material } from './layers';
 import { blankCanvas, free, pen } from './photo';
-import { pixelizeToCanvas, type PixelPresetId } from './pixelize';
+import { deriveParallaxPlanes, pixelizeToCanvas, type PixelPresetId } from './pixelize';
 import { EngineError, type Design, type Scene } from './types';
 
 /** The photo and its depth, shared by every cut made from them. */
@@ -24,7 +24,14 @@ export class PaperScene implements Scene, Stack {
   private users = 1;
   private open = true;
   /** Without a source the scene is a plain sheet. */
-  constructor(readonly aspect: number, layers: readonly Sheet[], readonly busyTop = false, readonly source: Source | null = null, readonly flat = false) {
+  constructor(
+    readonly aspect: number,
+    layers: readonly Sheet[],
+    readonly busyTop = false,
+    readonly source: Source | null = null,
+    readonly flat = false,
+    readonly planes?: readonly HTMLCanvasElement[],
+  ) {
     this.layers = layers; source?.hold();
   }
   private small = new Map<number, readonly Sheet[]>();
@@ -50,6 +57,7 @@ export class PaperScene implements Scene, Stack {
   private release(): void {
     if (--this.users) return;
     this.small.forEach(sheets => sheets.forEach(s => free(s.image))); this.small.clear();
+    this.planes?.forEach(free);
     this.layers.forEach(freeSheet); this.layers = []; this.source?.release();
   }
 }
@@ -67,8 +75,9 @@ export async function cutScene(
     const material: Material = preset === 'original'
       ? source
       : { photo: (pix = pixelizeToCanvas(source.photo, preset)), depth: source.depth, whole: null };
+    const planes = deriveParallaxPlanes(material.photo);
     const { layers, busyTop, flat } = await makeLayers(material, design, signal);
-    return new PaperScene(aspect, layers, busyTop, source, flat);
+    return new PaperScene(aspect, layers, busyTop, source, flat, planes);
   } finally {
     if (pix) free(pix);
     source.release();

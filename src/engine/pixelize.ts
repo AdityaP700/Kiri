@@ -343,6 +343,70 @@ export function pixelizePixels(
 }
 
 /**
+ * Derives three lightweight parallax planes (far z=0.85, mid z=0.5, near z=0.2)
+ * from the Sobel edge energy of a converted canvas so nothing is recomputed per frame.
+ */
+export function deriveParallaxPlanes(source: HTMLCanvasElement): HTMLCanvasElement[] {
+  const sw = source.width, sh = source.height;
+  const maxSide = 96;
+  const aspect = sw / Math.max(1, sh);
+  const w = aspect >= 1 ? maxSide : Math.max(16, Math.round(maxSide * aspect));
+  const h = aspect >= 1 ? Math.max(16, Math.round(maxSide / aspect)) : maxSide;
+
+  const probe = document.createElement('canvas');
+  probe.width = w; probe.height = h;
+  const pctx = probe.getContext('2d', { willReadFrequently: true });
+  if (!pctx) return [];
+  pctx.drawImage(source, 0, 0, w, h);
+  const { data } = pctx.getImageData(0, 0, w, h);
+
+  // Sobel edge magnitude + center-weighted subject prior -> normalized depth z in [0, 1]
+  const lum = new Float32Array(w * h);
+  for (let i = 0; i < w * h; i++) lum[i] = (0.299 * data[i * 4] + 0.587 * data[i * 4 + 1] + 0.114 * data[i * 4 + 2]) / 255;
+
+  const far = new Uint8ClampedArray(data.length);
+  const mid = new Uint8ClampedArray(data.length);
+  const near = new Uint8ClampedArray(data.length);
+
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const idx = y * w + x;
+      const i = idx * 4;
+      let mag = 0;
+      if (x > 0 && x < w - 1 && y > 0 && y < h - 1) {
+        const gx = -lum[(y - 1) * w + (x - 1)] + lum[(y - 1) * w + (x + 1)]
+          - 2 * lum[y * w + (x - 1)] + 2 * lum[y * w + (x + 1)]
+          - lum[(y + 1) * w + (x - 1)] + lum[(y + 1) * w + (x + 1)];
+        const gy = -lum[(y - 1) * w + (x - 1)] - 2 * lum[(y - 1) * w + x] - lum[(y - 1) * w + (x + 1)]
+          + lum[(y + 1) * w + (x - 1)] + 2 * lum[(y + 1) * w + x] + lum[(y + 1) * w + (x + 1)];
+        mag = Math.min(1, Math.hypot(gx, gy));
+      }
+      const dx = (x / Math.max(1, w - 1) - 0.5) * 2;
+      const dy = (y / Math.max(1, h - 1) - 0.5) * 2;
+      const center = Math.max(0, 1 - Math.hypot(dx, dy) * 0.85);
+      const salience = mag * 0.6 + center * 0.4;
+
+      // Far plane always holds the full base so zero gaps appear during 3px drift
+      far[i] = data[i]; far[i + 1] = data[i + 1]; far[i + 2] = data[i + 2]; far[i + 3] = data[i + 3];
+      if (salience >= 0.34) {
+        mid[i] = data[i]; mid[i + 1] = data[i + 1]; mid[i + 2] = data[i + 2]; mid[i + 3] = data[i + 3];
+      }
+      if (salience >= 0.56) {
+        near[i] = data[i]; near[i + 1] = data[i + 1]; near[i + 2] = data[i + 2]; near[i + 3] = data[i + 3];
+      }
+    }
+  }
+  probe.width = probe.height = 0;
+
+  return [far, mid, near].map(buf => {
+    const c = document.createElement('canvas');
+    c.width = w; c.height = h;
+    c.getContext('2d')?.putImageData(new ImageData(buf, w, h), 0, 0);
+    return c;
+  });
+}
+
+/**
  * Non-destructively converts any image/canvas into a crisp upscaled pixel-art canvas
  * matching the source dimensions, leaving the original untouched.
  */

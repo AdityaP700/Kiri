@@ -154,7 +154,7 @@
   font-size: 13px; line-height: 1.25; color: var(--ink-muted);
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
-.sb-layer-chev { transition: transform 180ms var(--ease-paper); color: var(--ink-muted); }
+.sb-layer-chev { transition: transform 220ms var(--spring-lid); color: var(--ink-muted); }
 .sb-layer-row.is-open .sb-layer-chev { transform: rotate(180deg); color: var(--terracotta); }
 
 .sb-layer-body { padding: 4px 16px 14px 44px; }
@@ -417,7 +417,7 @@
   border: 2px solid var(--ink-brown); border-radius: 12px;
   box-shadow: 0 3px 0 rgba(66, 37, 29, 0.22);
   cursor: pointer; user-select: none;
-  transition: transform 160ms var(--ease-paper), box-shadow 160ms ease, background-color 160ms ease;
+  transition: transform 200ms var(--spring-lid), box-shadow 200ms var(--spring-lid), background-color 160ms ease;
 }
 /* Inner dashed outline offset 4px inward in --terracotta */
 .sb-drop-bar::before {
@@ -530,13 +530,25 @@
   .sb-footer { padding: 0 16px; }
 }
 
+/* ---- View Transitions (State A -> B only, 320ms with var(--spring-drops)) ---- */
+::view-transition-old(plate),
+::view-transition-new(plate) {
+  animation-duration: 320ms;
+  animation-timing-function: var(--spring-drops);
+}
+
 /* ---- Reduced Motion & Forced Colors ---- */
 @media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
   .sb-flake, .sb-conf, .sb-santa, .sb-star-px, .sb-fox, .sb-snowman, .sb-smoke span, .px-glow, .sb-diorama-lights {
     animation: none !important;
   }
   .sb-snowfall, .sb-santa, .sb-confetti { display: none; }
-  .sb-drop-bar, .sb-nav-cta { transition-duration: 120ms !important; }
+  .sb-drop-bar, .sb-nav-cta { transition-duration: 120ms !important; transform: none !important; }
 }
 @media (forced-colors: active) {
   .sb-drop-bar, .sb-nav-cta { border: 2px solid; }

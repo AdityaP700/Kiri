@@ -1,4 +1,6 @@
 'use client';
+import { useEffect } from 'react';
+import { useAnimate } from 'motion/react-mini';
 import {
   engine, looks, PIXEL_PRESETS, PIXEL_PRESET_LIST,
   type DecorationId, type Design, type EdgeId, type FoldId, type HueId, type PaperId, type PixelPresetId,
@@ -17,8 +19,26 @@ const EFFECT_ITEMS: readonly { key: EffectKey; label: string }[] = [
 
 const COUNTS: readonly Design['count'][] = [0, 2, 3, 4, 5, 6];
 
-export function LayersPanel({ panelRef }: { panelRef?: React.RefObject<HTMLElement | null> }) {
+export function LayersPanel() {
+  const [panelScope, animate] = useAnimate();
   const openRow: FocusRow = useShoebox(s => s.focus) ?? 'style';
+
+  // Panel entering via Motion mini useAnimate (WAAPI only, 3.3kb) with reduced-motion branch.
+  useEffect(() => {
+    const el = panelScope.current as HTMLElement | null;
+    if (!el) return;
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduced) {
+      void animate(el, { opacity: [0, 1] }, { duration: 0.12 });
+      return;
+    }
+    const dropsEase = (getComputedStyle(document.documentElement).getPropertyValue('--spring-drops').trim() || 'ease-out') as 'easeOut';
+    void animate(el, { x: [24, 0], opacity: [0, 1] }, { duration: 0.32, ease: dropsEase });
+    const rowEls = el.querySelectorAll<HTMLElement>('[data-layer-row]');
+    rowEls.forEach((rowEl, idx) => {
+      void animate(rowEl, { opacity: [0, 1] }, { duration: 0.2, delay: Math.min(0.15, idx * 0.03) });
+    });
+  }, [animate, panelScope]);
   const design = useShoebox(s => s.design);
   const effects = useShoebox(s => s.effects);
   const pixelPreset = useShoebox(s => s.pixelPreset);
@@ -310,7 +330,7 @@ export function LayersPanel({ panelRef }: { panelRef?: React.RefObject<HTMLEleme
   ];
 
   return (
-    <aside ref={panelRef} className="sb-panel" data-testid="tray" aria-label="Layers panel">
+    <aside ref={panelScope} className="sb-panel" data-testid="tray" aria-label="Layers panel">
       <div className="sb-panel-head">
         <span className="sb-panel-title">Layers</span>
         <span className="sb-panel-count">05</span>

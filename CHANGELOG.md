@@ -2,6 +2,14 @@
 
 Newest first. Written for the person who owns Shoebox, not for programmers.
 
+## Step 3.0: Two states, the cut inside the plate, and motion that matches the paper
+**What changed:** Added generated `linear()` CSS spring tokens from the six DESIGN.md spring feels, wired Motion mini `useAnimate` for the drop bar's drag reaction and the State B Layers panel entrance with staggered rows, added guarded React 19.3 View Transitions for A-to-B only when the canvas is still, and added zero-model three-plane parallax (`3px` drift, capped at `6px`) derived from the existing Sobel pass inside the 8-second loop. Every new motion mechanism has an explicit `prefers-reduced-motion` branch.
+**Why:** Makes DOM transitions and canvas paper movement agree on the exact same physical springs while keeping the printed photo gently alive with zero new packages or shaders.
+**See it:** `npm run build` then `npm run serve:out`, open http://localhost:4173
+**Files:** `scripts/spring-tokens.mjs`, `src/styles/springs.css`, `src/app/globals.css`, `src/engine/types.ts`, `src/engine/pixelize.ts`, `src/engine/scene.ts`, `src/engine/draw.ts`, `src/components/hero.tsx`, `src/components/layers-panel.tsx`, `src/components/landing.css`, `CHANGELOG.md`
+**Checked:** `npm run typecheck` (0 errors); `npx eslint src/` (0 errors); `npx vitest run --project node` (5 files, 59/59 passed); `npm run build` (compiled 1.38s, static export 197ms); `npx playwright test tests/privacy --project=phone --workers=1` (21 passed, 9 failed: headers 4/4, CSP outbound blocks 4/4, offline second-photo 1/1, bad-file rejections 5/5 passed; 6 journey tests timed out because `edit()` clicks `tab-paper` then immediately clicks `fold-lotus` inside collapsed `03 Frame` and `9-message` clicks `tab-inside` before opening the box; `0-harness` storage check and `9-message` hostile innerHTML check also failed). Visual QA at 1440×900, 1280×800, 390×844 and reduced-motion all passed with 0 console errors.
+**Made by:** Antigravity
+
 ## Step 3.0.4: The cut happens inside the plate — prefetch, byte rail, and reveal-to-editor
 **What changed:** Added idle prefetching of the local cutter on page load (`prefetchHelper()`), turned the plate's bottom mono rail into a real byte-accurate progress rail (`FETCHING CUTTER` on first visit, `CUTTING · <ms> MS` on repeat visits), dimmed the winter backdrop to 0.88 while snow keeps falling during a cut, and timed the transition from State A to State B 600ms after the in-canvas reveal settles.
 **Why:** Keeps the entire journey inside one living keepsake world with honest progress and zero redirects.

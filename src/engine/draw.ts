@@ -18,6 +18,8 @@ export interface Stack {
   readonly flat?: boolean;
   /** The same sheets, already shrunk for a canvas this wide. Shrinking big ones in every frame is what makes a phone stutter. */
   sheetsFor?(width: number): readonly Sheet[];
+  /** Optional three Sobel-derived parallax planes (far z=0.85, mid z=0.5, near z=0.2) for zero-model drift. */
+  readonly planes?: readonly HTMLCanvasElement[];
 }
 
 export const WIDTH = 1080;
@@ -166,11 +168,29 @@ function paint(g: CanvasRenderingContext2D, S: Stack, D: Design, v: View): void 
     g.fillStyle = INK(.16); g.fill();
 
     const layers = S.sheetsFor?.(g.canvas.width) ?? S.layers, n = layers.length, zOf = (i: number) => S.flat ? DEEP * .5 : i ? DEEP * (n === 2 ? .4 : .68 - .5 * (i - 1) / (n - 2)) : DEEP;
+    // Zero-model 3-plane parallax inside the 8s loop: d = 3px screen drift (capped at 6px), z = [0.85, 0.5, 0.2].
+    const driftScale = fit > 0 ? Math.min(6, 3) / fit : 0;
+    const driftX = v.t === 1 ? 0 : Math.sin(turn * TAU) * driftScale;
+    const driftY = v.t === 1 ? 0 : Math.cos(turn * TAU) * driftScale * 0.45;
+    const planeZ = [0.85, 0.5, 0.2] as const;
+
     const sheet = (i: number) => {
       const k = i || S.flat ? up(i || 1) : 1, { image, shadow } = layers[i];
       const lean = () => { if (D.wonky && (i || S.flat)) { g.translate(0, OH / 2); g.rotate([.028, -.034, .022, -.026][i % 4]); g.translate([14, -18, 10][i % 3], -OH / 2 + 8); } };
       if (shadow) standing(zOf(i), k, () => { lean(); g.globalAlpha = .42; g.drawImage(shadow, -OW / 2 + 14, -OH / 2 + 16, OW, OH); g.globalAlpha = 1; });
-      standing(zOf(i), k, () => { lean(); g.drawImage(image, -OW / 2, -OH / 2, OW, OH); });
+      if (i === 0 && S.planes && S.planes.length === 3 && (driftX !== 0 || driftY !== 0)) {
+        standing(zOf(i), k, () => {
+          lean();
+          g.imageSmoothingEnabled = false;
+          for (let p = 0; p < 3; p++) {
+            const factor = 1 - planeZ[p];
+            g.drawImage(S.planes![p], -OW / 2 + driftX * factor, -OH / 2 + driftY * factor, OW, OH);
+          }
+          g.imageSmoothingEnabled = true;
+        });
+      } else {
+        standing(zOf(i), k, () => { lean(); g.drawImage(image, -OW / 2, -OH / 2, OW, OH); });
+      }
     };
     const bits = (z: number, lot: number) => {
       const grow = clamp((v.open - .7) / .3), snow = has('snow'), confetti = has('confetti');
