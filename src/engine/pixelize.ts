@@ -370,6 +370,25 @@ export function pixelizePixels(
     }
   }
 
+  // Precompute hue-safe darker palette step for each sorted palette entry.
+  // Always stays inside the palette, and refuses to jump across unrelated hues (e.g. blue -> orange).
+  const darkerStep = new Int16Array(palette.length);
+  for (let p = 0; p < palette.length; p++) {
+    const [Lp, ap, bp] = palette[p].lab;
+    let bestQ = p;
+    let bestScore = 1e9;
+    for (let q = 0; q < p; q++) {
+      const [Lq, aq, bq] = palette[q].lab;
+      const dL = Lp - Lq;
+      if (dL < 0.03) continue;
+      const chromaDistSq = (ap - aq) ** 2 + (bp - bq) ** 2;
+      if (chromaDistSq > 0.008) continue; // never cross into an unrelated hue
+      const score = chromaDistSq * 6 + dL * dL;
+      if (score < bestScore) { bestScore = score; bestQ = q; }
+    }
+    darkerStep[p] = bestQ;
+  }
+
   // Step 2: palette-bounded edge pass (cannot leave the palette).
   const out = new Uint8ClampedArray(crisp.length);
   const used = new Set<number>();
@@ -383,12 +402,30 @@ export function pixelizePixels(
 
       let palIdx = indices[idx];
       if (doEdge) {
+        const curL = palette[palIdx].lab[0];
         let maxDiff = 0;
-        if (x > 0 && opaque[idx - 1]) maxDiff = Math.max(maxDiff, Math.abs(palIdx - indices[idx - 1]));
-        if (x + 1 < width && opaque[idx + 1]) maxDiff = Math.max(maxDiff, Math.abs(palIdx - indices[idx + 1]));
-        if (y > 0 && opaque[idx - width]) maxDiff = Math.max(maxDiff, Math.abs(palIdx - indices[idx - width]));
-        if (y + 1 < height && opaque[idx + width]) maxDiff = Math.max(maxDiff, Math.abs(palIdx - indices[idx + width]));
-        if (maxDiff >= 2 && palIdx > 0) palIdx -= 1;
+        let maxLDiff = 0;
+        if (x > 0 && opaque[idx - 1]) {
+          const nb = indices[idx - 1];
+          maxDiff = Math.max(maxDiff, Math.abs(palIdx - nb));
+          maxLDiff = Math.max(maxLDiff, Math.abs(curL - palette[nb].lab[0]));
+        }
+        if (x + 1 < width && opaque[idx + 1]) {
+          const nb = indices[idx + 1];
+          maxDiff = Math.max(maxDiff, Math.abs(palIdx - nb));
+          maxLDiff = Math.max(maxLDiff, Math.abs(curL - palette[nb].lab[0]));
+        }
+        if (y > 0 && opaque[idx - width]) {
+          const nb = indices[idx - width];
+          maxDiff = Math.max(maxDiff, Math.abs(palIdx - nb));
+          maxLDiff = Math.max(maxLDiff, Math.abs(curL - palette[nb].lab[0]));
+        }
+        if (y + 1 < height && opaque[idx + width]) {
+          const nb = indices[idx + width];
+          maxDiff = Math.max(maxDiff, Math.abs(palIdx - nb));
+          maxLDiff = Math.max(maxLDiff, Math.abs(curL - palette[nb].lab[0]));
+        }
+        if (maxDiff >= 2 && maxLDiff >= 0.16) palIdx = darkerStep[palIdx];
       }
 
       const rgb = palette[palIdx].rgb;

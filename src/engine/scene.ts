@@ -1,5 +1,6 @@
 import type { Depth } from './cut';
 import { OW, WIDTH, type Sheet, type Stack } from './draw';
+import { detectFaces } from './face';
 import { freeSheet, makeLayers, type Material } from './layers';
 import { blankCanvas, free, pen } from './photo';
 import { deriveParallaxPlanes, gridForPreset, pixelizeToCanvas, type FaceBox, type PixelPresetId } from './pixelize';
@@ -84,10 +85,15 @@ export async function cutScene(
   source.hold();
   let pix: HTMLCanvasElement | null = null;
   try {
-    const cells = preset === 'original' ? undefined : gridForPreset(source.photo.width, source.photo.height, preset, face);
+    let smallestFace = face;
+    if (preset !== 'original' && !smallestFace) {
+      const faces = await detectFaces(source.photo);
+      if (faces.length > 0) smallestFace = faces[0];
+    }
+    const cells = preset === 'original' ? undefined : gridForPreset(source.photo.width, source.photo.height, preset, smallestFace);
     const material: Material = preset === 'original'
       ? source
-      : { photo: (pix = pixelizeToCanvas(source.photo, preset, face)), depth: source.depth, whole: null, cells };
+      : { photo: (pix = pixelizeToCanvas(source.photo, preset, smallestFace)), depth: source.depth, whole: null, cells };
     const planes = deriveParallaxPlanes(material.photo);
     const { layers, busyTop, flat } = await makeLayers(material, design, signal);
     return new PaperScene(aspect, layers, busyTop, source, flat, planes);

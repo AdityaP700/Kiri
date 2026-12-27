@@ -2,6 +2,14 @@
 
 Newest first. Written for the person who owns Shoebox, not for programmers.
 
+## Step 4.0: Faces survive the pixel pipeline
+**What changed:** Replaced the pre-quantize Sobel darkening pass with a post-quantize, hue-safe palette-step edge pass and disabled Bayer dithering on all five presets; eliminated fractional and smoothed resampling across all five canvas stages (`pixelize.ts`, `layers.ts`, `scene.ts`, `draw.ts`) so every cell renders as a hard-edged uniform square; added a 2nd–98th luminance percentile contrast stretch before quantization with tightened 10–12 colour adaptive palettes (`storybook: 12`, `winter: 12`, `cozyLights: 10`, `classic16: 10`); and added self-hosted MediaPipe BlazeFace face detection (`/mp/wasm/vision_wasm_internal.{js,wasm}` and `/mp/blaze_face_{short,full}_range.tflite`) that scales the grid up to 320px whenever the smallest face would get fewer than 24 cells tall.
+**Why:** Stops portraits from darkening or blurring into muddy off-palette tones and gives small faces in group photographs enough resolution for crisp, recognizable eyes and mouths—all 100% on-device with zero external requests.
+**See it:** `npm run build` then `npm run serve:out`, open http://localhost:4173
+**Files:** `package.json`, `package-lock.json`, `public/mp/wasm/vision_wasm_internal.js`, `public/mp/wasm/vision_wasm_internal.wasm`, `public/mp/blaze_face_short_range.tflite`, `public/mp/blaze_face_full_range.tflite`, `src/engine/face.ts`, `src/engine/pixelize.ts`, `src/engine/draw.ts`, `src/engine/layers.ts`, `src/engine/scene.ts`, `CHANGELOG.md`
+**Checked:** `npm run typecheck` (0 errors); `npx eslint src/` (0 errors); `npx vitest run --project node` (5 files, 59/59 passed, including `tests/engine/pixelize.test.ts` unchanged); `npm run build` + `npm run serve:out` (compiled 2.1s, static export 716ms, 400% zoom QA at DPR 1 & DPR 2 verified hard uniform square cells, byte-identical repeatability, zero console/CSP errors, and `/mp/` assets served locally); `npx playwright test tests/privacy --project=phone --workers=1` (22 passed, 8 failed: all 4 `0-headers`, all 4 `3-blocked` CSP blocks, `4-offline`, and all 5 `7-bad-files` passed; the 8 failures are pre-existing Step 3.0 UI/Next.js items — `0-harness` Next.js `/icon.svg?...` query string, 6 journey tests waiting for `fold-lotus` inside collapsed `03 Frame`, and `9-message` clicking `tab-inside` before opening the box).
+**Made by:** Antigravity
+
 ## Step 4.0.4: Face-driven grid resolution budget
 **What changed:** Added an optional `face?: FaceBox` parameter to `gridForPreset`, `pixelizeToCanvas`, and `cutScene` that scales the pixel grid up whenever the smallest detected face would get fewer than 24 cells tall, clamping the long edge at 320 while keeping preset grid numbers unchanged as the floor.
 **Why:** Ensures small faces in group photographs get enough cells for readable eyes and mouths while leaving portraits at their crisp default grid.
