@@ -34,10 +34,9 @@ export const WORLD_CONFIG = {
   ],
   chimney: { x: 152, y: 398 },
   sprites: {
-    doves: { src: '/world/doves.png', x: 70, y: 174 },
-    deer: { src: '/world/deer.png', x: 763, y: 470 },
+    deer: { src: '/world/deer.png', x: 752, y: 470 },
     foxDay: { src: '/world/fox-day.png', x: 820, y: 478 },
-    bunny: { src: '/world/bunny.png', x: 877, y: 488 },
+    bunny: { src: '/world/bunny.png', x: 882, y: 488 },
     foxNight: { src: '/world/fox-night.png', x: 814, y: 476 },
   },
   groundMinY: 486,
@@ -118,6 +117,196 @@ function loadSprite(src: string): HTMLImageElement {
   return img;
 }
 
+/**
+ * 3-frame pixel-art dove / bird sprites (12x9 logical grid, rendered at 2px per pixel).
+ * Legend: '.' transparent, 'O' outline, 'W' bright body/wing, 'S' soft wing shadow, 'B' beak.
+ */
+const DOVE_FRAMES: readonly (readonly string[])[] = [
+  // Frame 0: Wings UP
+  [
+    '..OO...OO...',
+    '.OWWO.OWWO..',
+    '.OWWSOOWWO..',
+    '..OOWSWWO...',
+    '.OOWWWWWO...',
+    'OWWWWWWWOB..',
+    '.OOWWWSSO...',
+    '...OOOO.....',
+    '............',
+  ],
+  // Frame 1: Wings MID / GLIDE
+  [
+    '............',
+    '............',
+    '..OOOO......',
+    '.OWWWWO.....',
+    'OWWWWWWWOO..',
+    '.OOSWWWWWWB.',
+    '..OOWWWWOO..',
+    '....OOOO....',
+    '............',
+  ],
+  // Frame 2: Wings DOWN
+  [
+    '............',
+    '............',
+    '...OOOO.....',
+    '..OWWWWO....',
+    '.OWWWWWWOB..',
+    'OOWWSWWWOO..',
+    '..OOWSWO....',
+    '..OWSOOWO...',
+    '...OO..OO...',
+  ],
+];
+
+const TINY_BIRD_FRAMES: readonly (readonly string[])[] = [
+  // Up
+  [
+    '.O...O.',
+    'OWO.OWO',
+    '.OWWWO.',
+    '..OOO..',
+  ],
+  // Glide
+  [
+    '.......',
+    'OO...OO',
+    '.OOOOO.',
+    '..OOO..',
+  ],
+  // Down
+  [
+    '.......',
+    '..OOO..',
+    '.OWWWO.',
+    'OO...OO',
+  ],
+];
+
+function bakeBirdFrames(
+  frames: readonly (readonly string[])[],
+  scale: number,
+  palette: Record<string, string>,
+): HTMLCanvasElement[] {
+  return frames.map(rows => {
+    const h = rows.length;
+    const w = rows[0].length;
+    const c = document.createElement('canvas');
+    c.width = w * scale;
+    c.height = h * scale;
+    const g = c.getContext('2d');
+    if (!g) return c;
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        const ch = rows[y][x];
+        const col = palette[ch];
+        if (!col) continue;
+        g.fillStyle = col;
+        g.fillRect(x * scale, y * scale, scale, scale);
+      }
+    }
+    return c;
+  });
+}
+
+interface BirdSpec {
+  baseX: number;
+  baseY: number;
+  speedLoops: number; // full sky crossings per 8s loop (1 = crosses full width once)
+  flapCycles: number; // wingbeats per 8s loop
+  phase: number;
+  tiny: boolean;
+}
+
+const DAY_BIRDS: readonly BirdSpec[] = [
+  { baseX: 90, baseY: 186, speedLoops: 1, flapCycles: 12, phase: 0.0, tiny: false },
+  { baseX: 148, baseY: 168, speedLoops: 1, flapCycles: 14, phase: 1.4, tiny: false },
+  { baseX: 140, baseY: 208, speedLoops: 1, flapCycles: 11, phase: 2.7, tiny: false },
+  { baseX: 48, baseY: 196, speedLoops: 1, flapCycles: 15, phase: 0.8, tiny: true },
+  { baseX: 206, baseY: 190, speedLoops: 1, flapCycles: 13, phase: 3.9, tiny: true },
+  // Second staggered pair across the right sky so birds are always visibly crossing
+  { baseX: 640, baseY: 176, speedLoops: 1, flapCycles: 12, phase: 4.5, tiny: false },
+  { baseX: 696, baseY: 202, speedLoops: 1, flapCycles: 14, phase: 2.1, tiny: true },
+];
+
+const NIGHT_BIRDS: readonly BirdSpec[] = [
+  { baseX: 240, baseY: 88, speedLoops: 1, flapCycles: 10, phase: 0.6, tiny: true },
+  { baseX: 760, baseY: 116, speedLoops: 1, flapCycles: 11, phase: 3.2, tiny: true },
+];
+
+/**
+ * Draws an extracted animal sprite with grounded pixel shadow, horizontal flip,
+ * and pixel-snapped leg-stride + tail-wag articulation when walking/idling.
+ */
+function drawArticulatedAnimal(
+  ctx: CanvasRenderingContext2D,
+  img: HTMLImageElement,
+  x: number,
+  y: number,
+  opts: {
+    flipX?: boolean;
+    walking?: boolean;
+    stridePhase?: number;
+    legSplitY?: number;
+    tailSplitX?: number;
+    tailWag?: number;
+    hopOffset?: number;
+    shadowColor: string;
+  },
+) {
+  if (!img.complete || img.naturalWidth === 0) return;
+  const w = img.naturalWidth;
+  const h = img.naturalHeight;
+  const rx = Math.round(x / 2) * 2;
+  const hop = Math.round((opts.hopOffset ?? 0) / 2) * 2;
+  const ry = Math.round(y / 2) * 2;
+
+  // Grounded pixel shadow (shrinks slightly during bunny hop)
+  const shScale = Math.max(0.55, 1 - Math.abs(hop) / 28);
+  const shW = Math.round((w * 0.68 * shScale) / 2) * 2;
+  const shX = rx + Math.round((w - shW) / 2 / 2) * 2;
+  ctx.fillStyle = opts.shadowColor;
+  ctx.fillRect(shX, ry + h - 4, shW, 4);
+
+  ctx.save();
+  if (opts.flipX) {
+    ctx.translate(rx + w, ry + hop);
+    ctx.scale(-1, 1);
+  } else {
+    ctx.translate(rx, ry + hop);
+  }
+
+  const legY = opts.legSplitY;
+  if (opts.walking && legY && legY < h) {
+    // 4-step pixel walk cycle: body bobs 2px on push-off, front & rear legs alternate stride
+    const phase = opts.stridePhase ?? 0;
+    const s = Math.sin(phase);
+    const stepFrontX = s > 0.35 ? 2 : s < -0.35 ? -2 : 0;
+    const stepFrontY = s > 0.35 ? -2 : 0;
+    const stepBackX = -stepFrontX;
+    const stepBackY = s < -0.35 ? -2 : 0;
+    const bodyBob = Math.abs(s) > 0.55 ? -2 : 0;
+    const midX = Math.floor(w * 0.5);
+
+    // Upper body (with gentle trot bounce)
+    ctx.drawImage(img, 0, 0, w, legY, 0, bodyBob, w, legY);
+    // Left half of legs
+    ctx.drawImage(img, 0, legY, midX, h - legY, stepFrontX, legY + stepFrontY, midX, h - legY);
+    // Right half of legs
+    ctx.drawImage(img, midX, legY, w - midX, h - legY, midX + stepBackX, legY + stepBackY, w - midX, h - legY);
+  } else if (!opts.walking && opts.tailSplitX && opts.tailWag) {
+    // Idle tail wag (fox)
+    const tx = opts.tailSplitX;
+    const tw = Math.round(opts.tailWag / 2) * 2;
+    ctx.drawImage(img, 0, 0, tx, h, 0, 0, tx, h);
+    ctx.drawImage(img, tx, 0, w - tx, h, tx, tw, w - tx, h);
+  } else {
+    ctx.drawImage(img, 0, 0);
+  }
+  ctx.restore();
+}
+
 export function WinterCanvas({
   effects,
   mode,
@@ -143,14 +332,29 @@ export function WinterCanvas({
     const { width: W, height: H, px } = WORLD_CONFIG;
     const rand = mulberry32(20270101);
 
-    // Load extracted 1:1 pixel sprites once
+    // Load extracted 1:1 pixel animal sprites once
     const sp = {
-      doves: loadSprite(WORLD_CONFIG.sprites.doves.src),
       deer: loadSprite(WORLD_CONFIG.sprites.deer.src),
       foxDay: loadSprite(WORLD_CONFIG.sprites.foxDay.src),
       bunny: loadSprite(WORLD_CONFIG.sprites.bunny.src),
       foxNight: loadSprite(WORLD_CONFIG.sprites.foxNight.src),
     };
+
+    // Pre-bake 3-frame flapping pixel-art bird sprites (2px grid matching Day/Night artwork)
+    const dayDoveFrames = bakeBirdFrames(DOVE_FRAMES, 2, {
+      O: '#544B4E',
+      W: '#FFFFFF',
+      S: '#D4DAE6',
+      B: '#C78A52',
+    });
+    const dayTinyFrames = bakeBirdFrames(TINY_BIRD_FRAMES, 2, {
+      O: '#9E9CA8',
+      W: '#C8C6D0',
+    });
+    const nightBirdFrames = bakeBirdFrames(TINY_BIRD_FRAMES, 2, {
+      O: '#142632',
+      W: '#3D6B68',
+    });
 
     const glowSprites = WORLD_CONFIG.glows.map(g => ({
       ...g,
@@ -196,10 +400,31 @@ export function WinterCanvas({
     };
     document.addEventListener('visibilitychange', onVis);
 
-    const drawSprite = (img: HTMLImageElement, x: number, y: number) => {
-      if (img.complete && img.naturalWidth > 0) {
-        ctx.drawImage(img, Math.round(x), Math.round(y));
+    const drawFlappingBirds = (
+      birds: readonly BirdSpec[],
+      mainFrames: HTMLCanvasElement[],
+      tinyFrames: HTMLCanvasElement[],
+      tNorm: number,
+      loopAngle: number,
+    ) => {
+      const span = W + 140; // -70 to W+70 so birds enter and exit smoothly offscreen
+      ctx.save();
+      buildSkyClipPath(ctx);
+      ctx.clip();
+      for (const b of birds) {
+        const x = reduced
+          ? b.baseX
+          : (((b.baseX + tNorm * span * b.speedLoops) % span) + span) % span - 70;
+        const flapArg = loopAngle * b.flapCycles + b.phase;
+        const flapVal = Math.sin(flapArg);
+        // 3-state wingbeat: UP (>0.35), MID/GLIDE (-0.35..0.35), DOWN (<-0.35)
+        const frameIdx = reduced ? 0 : (flapVal > 0.35 ? 0 : flapVal < -0.35 ? 2 : 1);
+        const bobY = reduced ? 0 : Math.round((Math.sin(loopAngle * 2 + b.phase) * 7 - flapVal * 2.5) / 2) * 2;
+        const y = Math.min(b.baseY + bobY, ridgeYAt(Math.max(0, Math.min(W, x))) - 26);
+        const frames = b.tiny ? tinyFrames : mainFrames;
+        ctx.drawImage(frames[frameIdx], Math.round(x / 2) * 2, Math.round(y / 2) * 2);
       }
+      ctx.restore();
     };
 
     const drawFrame = (dt: number) => {
@@ -293,25 +518,157 @@ export function WinterCanvas({
         ctx.globalAlpha = 1;
       }
 
-      // 4. Animated extracted sprites (Day: gliding doves + deer, fox, hopping bunny; Night: breathing fox)
+      // 4. Individual flapping birds crossing the sky + patrolling/hopping articulated animals
       if (!isNight) {
-        const doveDx = reduced ? 0 : Math.round(Math.sin(loopAngle) * 32 / 2) * 2;
-        const doveDy = reduced ? 0 : Math.round(Math.sin(loopAngle * 3) * 5 / 2) * 2;
-        drawSprite(sp.doves, WORLD_CONFIG.sprites.doves.x + doveDx, WORLD_CONFIG.sprites.doves.y + doveDy);
+        // Flapping doves crossing the entire sky from left to right
+        drawFlappingBirds(DAY_BIRDS, dayDoveFrames, dayTinyFrames, tNorm, loopAngle);
 
-        const deerDy = reduced ? 0 : (Math.sin(loopAngle * 2) > 0.65 ? -2 : 0);
-        drawSprite(sp.deer, WORLD_CONFIG.sprites.deer.x, WORLD_CONFIG.sprites.deer.y + deerDy);
+        const dayShadow = 'rgba(128, 152, 186, 0.30)';
 
-        const foxDy = reduced ? 0 : (Math.sin(loopAngle * 2 + 2.1) > 0.65 ? -2 : 0);
-        drawSprite(sp.foxDay, WORLD_CONFIG.sprites.foxDay.x, WORLD_CONFIG.sprites.foxDay.y + foxDy);
+        // Deer (faces right natively): walks gently left of lantern (736 -> 760), nods, turns & walks back
+        let deerX: number = WORLD_CONFIG.sprites.deer.x;
+        let deerFlip = false;
+        let deerWalk = false;
+        let deerStride = 0;
+        let deerY: number = WORLD_CONFIG.sprites.deer.y;
+        if (!reduced) {
+          if (tNorm >= 0.08 && tNorm < 0.38) {
+            const u = (tNorm - 0.08) / 0.30;
+            deerX = 736 + u * 24;
+            deerWalk = true;
+            deerStride = u * Math.PI * 6;
+          } else if (tNorm >= 0.38 && tNorm < 0.56) {
+            deerX = 760;
+            deerY += Math.sin((tNorm - 0.38) / 0.18 * Math.PI) > 0.5 ? 2 : 0; // gentle nod
+          } else if (tNorm >= 0.56 && tNorm < 0.86) {
+            const u = (tNorm - 0.56) / 0.30;
+            deerX = 760 - u * 24;
+            deerFlip = true;
+            deerWalk = true;
+            deerStride = u * Math.PI * 6;
+          } else {
+            deerX = 736;
+          }
+        }
+        drawArticulatedAnimal(ctx, sp.deer, deerX, deerY, {
+          flipX: deerFlip,
+          walking: deerWalk,
+          stridePhase: deerStride,
+          legSplitY: 36,
+          shadowColor: dayShadow,
+        });
 
-        // Cute periodic bunny hop twice per 8s loop
-        const hopWave = Math.max(0, Math.sin(loopAngle * 2 + 0.8));
-        const bunnyDy = reduced ? 0 : (hopWave > 0.82 ? -6 : hopWave > 0.62 ? -2 : 0);
-        drawSprite(sp.bunny, WORLD_CONFIG.sprites.bunny.x, WORLD_CONFIG.sprites.bunny.y + bunnyDy);
+        // Day Fox (faces left natively): trots cleanly right of lantern (856 -> 820), wags tail, trots back
+        let foxX: number = WORLD_CONFIG.sprites.foxDay.x;
+        let foxFlip = false;
+        let foxWalk = false;
+        let foxStride = 0;
+        let foxWag = 0;
+        if (!reduced) {
+          if (tNorm < 0.36) {
+            const u = tNorm / 0.36;
+            foxX = 856 - u * 36;
+            foxWalk = true;
+            foxStride = u * Math.PI * 8;
+          } else if (tNorm < 0.52) {
+            foxX = 820;
+            foxWag = Math.sin(loopAngle * 6) * 2;
+          } else if (tNorm < 0.88) {
+            const u = (tNorm - 0.52) / 0.36;
+            foxX = 820 + u * 36;
+            foxFlip = true;
+            foxWalk = true;
+            foxStride = u * Math.PI * 8;
+          } else {
+            foxX = 856;
+            foxWag = Math.sin(loopAngle * 6) * 2;
+          }
+        }
+        drawArticulatedAnimal(ctx, sp.foxDay, foxX, WORLD_CONFIG.sprites.foxDay.y, {
+          flipX: foxFlip,
+          walking: foxWalk,
+          stridePhase: foxStride,
+          legSplitY: 31,
+          tailSplitX: 38,
+          tailWag: foxWag,
+          shadowColor: dayShadow,
+        });
+
+        // Bunny (faces left natively): 3 parabolic hops across open snow right of fox (936 -> 884 -> 936)
+        let bunnyX: number = WORLD_CONFIG.sprites.bunny.x;
+        let bunnyFlip = false;
+        let bunnyHop = 0;
+        let puffAlpha = 0;
+        if (!reduced) {
+          if (tNorm < 0.34) {
+            const u = tNorm / 0.34;
+            const hopCycle = (u * 3) % 1;
+            bunnyX = 936 - u * 52;
+            bunnyHop = -Math.sin(hopCycle * Math.PI) * 14;
+            if (hopCycle > 0.85) puffAlpha = (1 - hopCycle) / 0.15;
+          } else if (tNorm < 0.50) {
+            bunnyX = 884;
+            bunnyHop = Math.sin(loopAngle * 4) > 0.8 ? -2 : 0; // cute ear/body twitch
+          } else if (tNorm < 0.84) {
+            const u = (tNorm - 0.50) / 0.34;
+            const hopCycle = (u * 3) % 1;
+            bunnyX = 884 + u * 52;
+            bunnyFlip = true;
+            bunnyHop = -Math.sin(hopCycle * Math.PI) * 14;
+            if (hopCycle > 0.85) puffAlpha = (1 - hopCycle) / 0.15;
+          } else {
+            bunnyX = 936;
+          }
+        }
+        drawArticulatedAnimal(ctx, sp.bunny, bunnyX, WORLD_CONFIG.sprites.bunny.y, {
+          flipX: bunnyFlip,
+          hopOffset: bunnyHop,
+          shadowColor: dayShadow,
+        });
+        if (puffAlpha > 0.05) {
+          ctx.fillStyle = `rgba(255, 253, 248, ${(puffAlpha * 0.85).toFixed(2)})`;
+          ctx.fillRect(Math.round((bunnyX + 10) / 2) * 2, WORLD_CONFIG.sprites.bunny.y + 34, 4, 4);
+          ctx.fillRect(Math.round((bunnyX + 20) / 2) * 2, WORLD_CONFIG.sprites.bunny.y + 32, 4, 4);
+        }
       } else {
-        const nightFoxDy = reduced ? 0 : (Math.sin(loopAngle * 2 + 1.2) > 0.65 ? -2 : 0);
-        drawSprite(sp.foxNight, WORLD_CONFIG.sprites.foxNight.x, WORLD_CONFIG.sprites.foxNight.y + nightFoxDy);
+        // Subtle flapping night birds gliding high across the aurora sky
+        drawFlappingBirds(NIGHT_BIRDS, nightBirdFrames, nightBirdFrames, tNorm, loopAngle);
+
+        // Night Fox (faces left natively): patrols cleanly between gift box and right tree (884 -> 778 -> 884)
+        let nfX: number = WORLD_CONFIG.sprites.foxNight.x;
+        let nfFlip = false;
+        let nfWalk = false;
+        let nfStride = 0;
+        let nfWag = 0;
+        if (!reduced) {
+          if (tNorm < 0.40) {
+            const u = tNorm / 0.40;
+            nfX = 884 - u * 106;
+            nfWalk = true;
+            nfStride = u * Math.PI * 12;
+          } else if (tNorm < 0.52) {
+            nfX = 778;
+            nfWag = Math.sin(loopAngle * 6) * 2;
+          } else if (tNorm < 0.92) {
+            const u = (tNorm - 0.52) / 0.40;
+            nfX = 778 + u * 106;
+            nfFlip = true;
+            nfWalk = true;
+            nfStride = u * Math.PI * 12;
+          } else {
+            nfX = 884;
+            nfWag = Math.sin(loopAngle * 6) * 2;
+          }
+        }
+        drawArticulatedAnimal(ctx, sp.foxNight, nfX, WORLD_CONFIG.sprites.foxNight.y, {
+          flipX: nfFlip,
+          walking: nfWalk,
+          stridePhase: nfStride,
+          legSplitY: 33,
+          tailSplitX: 44,
+          tailWag: nfWag,
+          shadowColor: 'rgba(22, 34, 62, 0.46)',
+        });
       }
 
       // 5. Pre-baked Bayer-dithered warm glows (cabin window, street lamp, ground lantern)
