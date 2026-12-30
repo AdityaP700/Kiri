@@ -226,6 +226,14 @@ export function Shoebox({ children }: { children?: ReactNode }) {
               <button type="button" className="sb-fallback-link" onClick={() => void shoebox.surpriseMe()} disabled={working}>
                 Surprise me
               </button>
+              {boxPhase === 'open' && !working && (
+                <>
+                  <span className="sb-fallback-sep" aria-hidden="true">&middot;</span>
+                  <button type="button" className="sb-fallback-link" onClick={() => goToView('b')}>
+                    Customize &rarr;
+                  </button>
+                </>
+              )}
               <span className="sb-fallback-sep" aria-hidden="true">&middot;</span>
               <button type="button" className="sb-fallback-link" onClick={() => shoebox.startWithoutPhoto()} disabled={working}>
                 Start without a photo

@@ -333,7 +333,16 @@ export function LayersPanel() {
     <aside ref={panelScope} className="sb-panel" data-testid="tray" aria-label="Layers panel">
       <div className="sb-panel-head">
         <span className="sb-panel-title">Layers</span>
-        <span className="sb-panel-count">05</span>
+        <div className="sb-panel-head-actions">
+          <button
+            type="button"
+            className="sb-pill sb-panel-surprise"
+            onClick={() => void shoebox.surpriseMe()}
+          >
+            Surprise me
+          </button>
+          <span className="sb-panel-count">05</span>
+        </div>
       </div>
 
       <div className="sb-panel-rows">
