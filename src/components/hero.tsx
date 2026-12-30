@@ -14,7 +14,6 @@ import { SponsorsRail } from './sponsors-rail';
 import { layoutOf, stateOf } from './store';
 import { usePhotoIn } from './use-photo-in';
 import { useShoebox } from './use-shoebox';
-import { PixelSprite } from './winter-world/pixel-sprites';
 import { WinterScene } from './winter-world/winter-scene';
 import { WorldBackdrop } from './winter-world/world-backdrop';
 
@@ -362,7 +361,7 @@ export function Shoebox({ children }: { children?: ReactNode }) {
                     </svg>
                   </span>
                   <span className="sb-cmd-text">
-                    {working ? 'Cutting your keepsake\u2026' : over ? 'Let go anywhere' : 'Drop or paste your photo'}
+                    {working ? 'Cutting your keepsake\u2026' : over ? 'Let go anywhere' : 'Drop or click to add a photo'}
                   </span>
                 </span>
 
@@ -381,20 +380,12 @@ export function Shoebox({ children }: { children?: ReactNode }) {
                   {boxPhase === 'open' && !working && (
                     <button
                       type="button"
-                      className="sb-cmd-ghost"
+                      className="sb-cmd-primary"
                       onClick={() => goToView('b')}
                     >
                       Customize &rarr;
                     </button>
                   )}
-                  <button
-                    type="button"
-                    className="sb-cmd-primary"
-                    onClick={choose}
-                    disabled={working}
-                  >
-                    Choose photo
-                  </button>
                 </span>
               </div>
             </div>
@@ -411,24 +402,6 @@ export function Shoebox({ children }: { children?: ReactNode }) {
         <Flight from={from} hero={hero} />
         {view === 'a' && <SponsorsRail />}
       </section>
-
-      <footer className="sb-footer">
-        <p className="sb-footer-brand">
-          <PixelSprite name="logoBox" />
-          <span>kiri</span>
-        </p>
-        <a
-          href="https://x.com/AdityaPat_"
-          target="_blank"
-          rel="noopener noreferrer"
-          className="sb-footer-x"
-        >
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-            <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
-          </svg>
-          <span>Follow on X</span>
-        </a>
-      </footer>
 
       <p className="unseen" role="status" data-testid="news">{news}</p>
       {children}
