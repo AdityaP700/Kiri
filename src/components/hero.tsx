@@ -171,7 +171,7 @@ export function Shoebox({ children }: { children?: ReactNode }) {
                 </svg>
               </em>
             </h1>
-            <p className="sb-subhead">Happy New Year &mdash; fold a photo into a keepsake made for someone you love.</p>
+            <p className="sb-subhead">Happy New Year. Fold a photo into a keepsake made for someone you love.</p>
           </div>
         )}
 
