@@ -10,6 +10,7 @@ import { PaperBox } from './paper-box';
 import { PlateRail } from './plate-rail';
 import { PostcardShelf } from './postcard-shelf';
 import { shoebox } from './shoebox';
+import { SponsorsRail } from './sponsors-rail';
 import { layoutOf, stateOf } from './store';
 import { usePhotoIn } from './use-photo-in';
 import { useShoebox } from './use-shoebox';
@@ -192,7 +193,6 @@ export function Shoebox({ children }: { children?: ReactNode }) {
               >
                 {isPreview ? '← Back to studio' : 'Preview gift'}
               </button>
-              <p className="sb-editor-note">STAYS ON THIS DEVICE</p>
             </div>
           </div>
         )}
@@ -204,12 +204,9 @@ export function Shoebox({ children }: { children?: ReactNode }) {
               <WinterScene
                 focusTarget={view === 'b' && !isPreview ? focus : null}
                 dimmed={working}
-                rail={<PlateRail />}
-                overlay={problem ? (
-                  <div className="sb-plate-note">
-                    <Note kind={problem} onChoose={choose} onRetry={retry} />
-                  </div>
-                ) : !working && !illustrated && !isPreview ? (
+                rail={working ? (
+                  <PlateRail />
+                ) : !illustrated && !isPreview ? (
                   <div className="sb-stage-mode-pill" role="group" aria-label="Keepsake finish">
                     <button
                       type="button"
@@ -227,6 +224,11 @@ export function Shoebox({ children }: { children?: ReactNode }) {
                     >
                       Pixel Craft
                     </button>
+                  </div>
+                ) : undefined}
+                overlay={problem ? (
+                  <div className="sb-plate-note">
+                    <Note kind={problem} onChoose={choose} onRetry={retry} />
                   </div>
                 ) : undefined}
               >
@@ -326,6 +328,7 @@ export function Shoebox({ children }: { children?: ReactNode }) {
 
         {over && <div className="sb-over-band" aria-hidden="true" />}
         <Flight from={from} hero={hero} />
+        {view === 'a' && <SponsorsRail />}
       </section>
 
       <footer className="sb-footer">
@@ -333,7 +336,20 @@ export function Shoebox({ children }: { children?: ReactNode }) {
           <PixelSprite name="logoBox" />
           <span>kiri</span>
         </p>
-        <p className="sb-footer-meta">Your photo stays on this device.</p>
+        <div className="sb-footer-maker">
+          <span className="sb-footer-credit">Built by Aditya.</span>
+          <a
+            href="https://x.com/AdityaPat_"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="sb-footer-x"
+          >
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
+            </svg>
+            <span>Follow on X</span>
+          </a>
+        </div>
       </footer>
 
       <p className="unseen" role="status" data-testid="news">{news}</p>
