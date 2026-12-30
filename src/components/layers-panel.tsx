@@ -61,7 +61,7 @@ export function LayersPanel() {
 
   const activeEffectsSummary = EFFECT_ITEMS.filter(e => effects[e.key]).map(e => e.label).join(', ') || 'None';
   const styleSummary = pixelPreset === 'original'
-    ? `Original · ${looks.hues[design.hue].name}`
+    ? `Photo · ${looks.hues[design.hue].name}`
     : `${PIXEL_PRESETS[pixelPreset].name} · ${looks.hues[design.hue].name}`;
   const frameSummary = `${looks.folds[design.fold]} · ${looks.papers[design.paper]}`;
   const textSummary = design.line.trim() || 'No ribbon message';
@@ -84,7 +84,7 @@ export function LayersPanel() {
       testId: 'tab-paper',
       content: (
         <div className="sb-row-controls">
-          <div className="sb-chip-row" role="group" aria-label="Original or Pixel Art">
+          <div className="sb-chip-row" role="group" aria-label="Photo or Pixel Craft">
             <button
               type="button"
               className="sb-pill"
@@ -92,7 +92,7 @@ export function LayersPanel() {
               aria-pressed={!isConverted}
               onClick={() => void shoebox.setPixelPreset('original')}
             >
-              Original
+              Photo
             </button>
             <button
               type="button"
@@ -101,7 +101,7 @@ export function LayersPanel() {
               aria-pressed={isConverted}
               onClick={() => void shoebox.setPixelPreset(isConverted ? pixelPreset : 'storybook')}
             >
-              Pixel Art
+              Pixel Craft
             </button>
           </div>
           <div className="sb-chip-row" role="group" aria-label="Pixel-art presets">

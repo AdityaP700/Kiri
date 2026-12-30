@@ -178,15 +178,15 @@ export function Shoebox({ children }: { children?: ReactNode }) {
                   <div className="sb-plate-note">
                     <Note kind={problem} onChoose={choose} onRetry={retry} />
                   </div>
-                ) : boxPhase === 'open' && !working && !illustrated ? (
-                  <div className="sb-stage-mode-pill" role="group" aria-label="Photo style">
+                ) : !working && !illustrated ? (
+                  <div className="sb-stage-mode-pill" role="group" aria-label="Keepsake finish">
                     <button
                       type="button"
                       className="sb-mode-seg"
                       aria-pressed={pixelPreset === 'original'}
                       onClick={() => void shoebox.setPixelPreset('original')}
                     >
-                      Original
+                      Photo
                     </button>
                     <button
                       type="button"
@@ -194,7 +194,7 @@ export function Shoebox({ children }: { children?: ReactNode }) {
                       aria-pressed={pixelPreset !== 'original'}
                       onClick={() => void shoebox.setPixelPreset(pixelPreset === 'original' ? 'storybook' : pixelPreset)}
                     >
-                      Pixel Art
+                      Pixel Craft
                     </button>
                   </div>
                 ) : undefined}

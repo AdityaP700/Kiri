@@ -272,9 +272,12 @@ export function createShoebox({ engine, pixelize, thumb = thumbOf, finish = 400 
       box.wake();
     },
 
-    /** Non-destructively switches between Original and any of the 5 pixel-art presets. */
+    /** Non-destructively switches between Photo (original) and Pixel Craft presets, closing the wrapper so the user can open the transformed keepsake. */
     async setPixelPreset(preset: PixelPresetId): Promise<void> {
+      if (preset === store.get().pixelPreset) return;
       store.send({ do: 'pixelPreset', preset });
+      pull.shut();
+      box.wake();
       if (!scene || !pixelize) return;
       const from = scene, mine = ++cuts;
       store.send({ do: 'pixelizing', active: true });
@@ -283,6 +286,7 @@ export function createShoebox({ engine, pixelize, thumb = thumbOf, finish = 400 
         if (mine !== cuts || scene !== from) { fresh.dispose(); return; }
         swap(fresh);
         store.send({ do: 'recut', sheets: fresh.sheets, ratio: ratioOf(fresh) });
+        store.send({ do: 'news', news: preset === 'original' ? 'Switched to Photo. Open the box to view.' : 'Switched to Pixel Craft. Open the box to view.' });
       } catch { /* keep current scene */ }
       finally {
         if (mine === cuts) store.send({ do: 'pixelizing', active: false });
