@@ -8,6 +8,7 @@ import { Nav } from './nav';
 import { Note } from './note';
 import { PaperBox } from './paper-box';
 import { PlateRail } from './plate-rail';
+import { PostcardShelf } from './postcard-shelf';
 import { shoebox } from './shoebox';
 import { layoutOf, stateOf } from './store';
 import { usePhotoIn } from './use-photo-in';
@@ -45,6 +46,7 @@ export function Shoebox({ children }: { children?: ReactNode }) {
   const opened = useShoebox(s => s.opened);
   const boxPhase = useShoebox(s => s.box);
   const illustrated = useShoebox(s => s.illustrated);
+  const pixelPreset = useShoebox(s => s.pixelPreset);
   const over = useShoebox(s => s.over);
   const news = useShoebox(s => s.news);
 
@@ -142,6 +144,7 @@ export function Shoebox({ children }: { children?: ReactNode }) {
         {/* State A Centered Headline */}
         {view === 'a' && (
           <div className="sb-hero-head">
+            <p className="sb-edition-kicker" aria-hidden="true">Paper Atelier &middot; Hand-Folded Keepsakes</p>
             <h1>
               Turn a photo into<br />
               a little <em>paper world.</em>
@@ -169,6 +172,25 @@ export function Shoebox({ children }: { children?: ReactNode }) {
                 overlay={problem ? (
                   <div className="sb-plate-note">
                     <Note kind={problem} onChoose={choose} onRetry={retry} />
+                  </div>
+                ) : boxPhase === 'open' && !working && !illustrated ? (
+                  <div className="sb-stage-mode-pill" role="group" aria-label="Photo style">
+                    <button
+                      type="button"
+                      className="sb-mode-seg"
+                      aria-pressed={pixelPreset === 'original'}
+                      onClick={() => void shoebox.setPixelPreset('original')}
+                    >
+                      Original
+                    </button>
+                    <button
+                      type="button"
+                      className="sb-mode-seg"
+                      aria-pressed={pixelPreset !== 'original'}
+                      onClick={() => void shoebox.setPixelPreset(pixelPreset === 'original' ? 'storybook' : pixelPreset)}
+                    >
+                      Pixel Art
+                    </button>
                   </div>
                 ) : undefined}
               >
@@ -239,6 +261,8 @@ export function Shoebox({ children }: { children?: ReactNode }) {
                 Start without a photo
               </button>
             </div>
+
+            <PostcardShelf disabled={working} />
           </div>
         )}
 

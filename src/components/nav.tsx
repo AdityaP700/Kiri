@@ -14,6 +14,11 @@ export function Nav({
         <PixelSprite name="logoBox" />
         <span>shoebox</span>
       </a>
+      <span className="sb-postmark" aria-hidden="true">
+        <span className="sb-postmark-ring">PAR AVION</span>
+        <span className="sb-postmark-waves" />
+        <span className="sb-postmark-meta">ON-DEVICE &middot; 8S LOOP</span>
+      </span>
       <button type="button" className="sb-nav-cta" onClick={onCreateClick}>
         {ctaLabel} <span aria-hidden="true">&rarr;</span>
       </button>
