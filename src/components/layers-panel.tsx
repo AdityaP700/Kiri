@@ -103,10 +103,7 @@ export function LayersPanel() {
     <aside ref={panelScope} className="sb-panel sb-studio" data-testid="tray" aria-label="Craft Studio">
       {/* Studio Header */}
       <div className="sb-panel-head">
-        <div className="sb-studio-title-wrap">
-          <span className="sb-panel-title">Craft Studio</span>
-          <span className="sb-studio-badge">{sheets} {sheets === 1 ? 'layer' : 'layers'}</span>
-        </div>
+        <span className="sb-panel-title">Craft Studio</span>
         <div className="sb-panel-head-actions">
           <button type="button" className="sb-pill sb-panel-surprise" data-testid="undo" disabled={!canUndo} onClick={() => shoebox.undo()}>
             Undo
