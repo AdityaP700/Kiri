@@ -5,6 +5,10 @@ import { useShoebox } from './use-shoebox';
 
 const POSTCARDS: readonly { id: SampleId; label: string; stamp: string }[] = [
   { id: 'alps', label: 'Alps', stamp: 'CH' },
+  { id: 'fuji', label: 'Mt. Fuji', stamp: 'JP' },
+  { id: 'santorini', label: 'Santorini', stamp: 'GR' },
+  { id: 'venice', label: 'Venice', stamp: 'IT' },
+  { id: 'jaipur', label: 'Jaipur', stamp: 'IN' },
   { id: 'nyc', label: 'New York', stamp: 'US' },
   { id: 'singapore', label: 'Singapore', stamp: 'SG' },
   { id: 'paris', label: 'Paris', stamp: 'FR' },

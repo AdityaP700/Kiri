@@ -752,7 +752,7 @@
 
 /* ---- Interactive Postage-Stamp Postcard Shelf (State A) ---- */
 .sb-stamp-shelf {
-  margin-top: 14px; width: 100%; max-width: 640px;
+  margin-top: 14px; width: 100%; max-width: 960px;
   display: flex; flex-direction: column; align-items: center; gap: 7px;
 }
 .sb-stamp-kicker {
@@ -761,12 +761,14 @@
   color: var(--ink-muted);
 }
 .sb-stamp-row {
-  display: flex; align-items: center; justify-content: center; gap: 10px;
-  flex-wrap: nowrap; max-width: 100%;
+  display: flex; align-items: center; justify-content: center; gap: 9px;
+  flex-wrap: nowrap; max-width: 100%; overflow-x: auto; padding: 6px 4px 8px;
+  scrollbar-width: none;
 }
+.sb-stamp-row::-webkit-scrollbar { display: none; }
 .sb-stamp {
-  position: relative; display: flex; flex-direction: column; align-items: center; gap: 5px;
-  padding: 5px 5px 6px; width: 96px; flex: 0 1 96px; min-width: 0;
+  position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px;
+  padding: 4px 4px 5px; width: 84px; flex: 0 0 84px; min-width: 0;
   background: var(--bg-card); color: var(--ink-brown);
   border: 1.5px dashed rgba(66, 37, 29, 0.34); border-radius: 7px;
   box-shadow: 0 3px 0 rgba(66, 37, 29, 0.14), 0 6px 14px rgba(66, 37, 29, 0.07);

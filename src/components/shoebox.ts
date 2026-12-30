@@ -11,7 +11,7 @@ import { createStore, EMPTY_CLIP, type EffectKey } from './store';
 
 export const KEPT = 'shoebox-design';
 const PEEK = .18;
-const SAMPLES: readonly SampleId[] = ['nyc', 'singapore', 'paris', 'alps', 'kyoto', 'boats', 'coffee', 'house'];
+const SAMPLES: readonly SampleId[] = ['alps', 'fuji', 'santorini', 'venice', 'jaipur', 'nyc', 'singapore', 'paris', 'kyoto'];
 const DEFAULT_SAMPLE: SampleId = 'alps';
 
 const SAMPLE_GREETINGS: Readonly<Record<SampleId, string>> = {
@@ -20,6 +20,10 @@ const SAMPLE_GREETINGS: Readonly<Record<SampleId, string>> = {
   paris: 'Greetings from Paris',
   alps: 'Happy New Year',
   kyoto: 'Evenings in Kyoto',
+  santorini: 'Sunsets in Santorini',
+  venice: 'Greetings from Venice',
+  fuji: 'Views of Mount Fuji',
+  jaipur: 'Greetings from Jaipur',
   house: 'Happy New Year',
   boats: 'Wish You Were Here',
   coffee: 'Thinking of You',
