@@ -69,8 +69,8 @@ function surprise(now: Design): Design {
   }
   return {
     fold: other(folds, now.fold), paper: other(papers, now.paper), hue: other(hues, now.hue), inside,
-    count: now.count, deep: 34 + Math.floor(Math.random() * 28),
-    edge: Math.random() < .6 ? 'thin' : any(keys(edges)), wonky: Math.random() < .3, line: now.line,
+    count: now.count, deep: 22 + Math.floor(Math.random() * 12),
+    edge: Math.random() < .75 ? 'thin' : 'none', wonky: false, line: now.line,
   };
 }
 
