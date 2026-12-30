@@ -181,7 +181,7 @@ function paint(g: CanvasRenderingContext2D, S: Stack, D: Design, v: View): void 
       const cellPx = cells ? Math.max(1, Math.round(fit * OW / cells.w)) : 0;
       const ow = cells ? cellPx * cells.w / fit : OW;
       const oh = cells ? cellPx * cells.h / fit : OH;
-      if (i === 0 && S.planes && S.planes.length === 3 && (driftX !== 0 || driftY !== 0)) {
+      if (i === 0 && cells && S.planes && S.planes.length === 3 && (driftX !== 0 || driftY !== 0)) {
         standing(zOf(i), k, () => {
           lean();
           g.imageSmoothingEnabled = false;
@@ -194,9 +194,15 @@ function paint(g: CanvasRenderingContext2D, S: Stack, D: Design, v: View): void 
       } else {
         standing(zOf(i), k, () => {
           lean();
-          g.imageSmoothingEnabled = false;
-          g.drawImage(image, -ow / 2, -oh / 2, ow, oh);
-          g.imageSmoothingEnabled = true;
+          if (cells) {
+            g.imageSmoothingEnabled = false;
+            g.drawImage(image, -ow / 2, -oh / 2, ow, oh);
+            g.imageSmoothingEnabled = true;
+          } else {
+            g.imageSmoothingEnabled = true;
+            g.imageSmoothingQuality = 'high';
+            g.drawImage(image, -ow / 2, -oh / 2, ow, oh);
+          }
         });
       }
     };

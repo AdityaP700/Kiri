@@ -94,8 +94,8 @@ export async function cutScene(
     const material: Material = preset === 'original'
       ? source
       : { photo: (pix = pixelizeToCanvas(source.photo, preset, smallestFace)), depth: source.depth, whole: null, cells };
-    const planes = deriveParallaxPlanes(material.photo);
     const { layers, busyTop, flat } = await makeLayers(material, design, signal);
+    const planes = preset !== 'original' && flat ? deriveParallaxPlanes(material.photo) : undefined;
     return new PaperScene(aspect, layers, busyTop, source, flat, planes);
   } finally {
     if (pix) free(pix);
