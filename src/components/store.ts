@@ -71,6 +71,7 @@ export interface PageState {
 
 export type Action =
   | { do: 'view'; view: 'a' | 'b' }
+  | { do: 'startOver' }
   | { do: 'focus'; focus: FocusRow | null }
   | { do: 'booted'; ratio?: number; sheets?: number }
   | { do: 'design'; design: Design; recordHistory?: boolean }
@@ -116,6 +117,18 @@ export const EMPTY_CLIP: ClipState = {
 export function next(s: PageState, a: Action): PageState {
   switch (a.do) {
     case 'view': return s.view === a.view ? s : { ...s, view: a.view, focus: a.view === 'b' ? (s.focus ?? 'style') : null };
+    case 'startOver': return {
+      ...s,
+      view: 'a',
+      focus: null,
+      box: 'shut',
+      opened: false,
+      illustrated: false,
+      problem: null,
+      over: false,
+      clip: EMPTY_CLIP,
+      news: news.shut,
+    };
     case 'focus': return s.focus === a.focus ? s : { ...s, focus: a.focus };
     case 'booted': return { ...s, booting: false, ratio: a.ratio ?? s.ratio, sheets: a.sheets ?? s.sheets };
     case 'design': {

@@ -193,6 +193,18 @@ export function createShoebox({ engine, pixelize, thumb = thumbOf, finish = 400 
       box.wake();
     },
 
+    /** Return cleanly to State A with the box shut so the reveal effect never bounces back to State B. */
+    startOver(): void {
+      turn++;
+      working?.abort();
+      working = null;
+      clipJob?.abort();
+      clipJob = null;
+      pull.shut();
+      store.send({ do: 'startOver' });
+      box.wake();
+    },
+
     setFocus(focus: 'style' | 'effects' | 'frame' | 'text' | 'scene' | null): void {
       store.send({ do: 'focus', focus });
       box.wake();
@@ -280,27 +292,52 @@ export function createShoebox({ engine, pixelize, thumb = thumbOf, finish = 400 
       box.wake();
     },
 
-    /** Surprise me: randomizes style & cycles bundled sample photo when on sample mode. */
+    /** Surprise me: randomizes style & cycles bundled sample photo, opening the keepsake in State B. */
     async surpriseMe(): Promise<void> {
       const freshDesign = looks.surprise(store.get().design);
-      void box.change(freshDesign, true);
+      store.send({ do: 'design', design: freshDesign, recordHistory: true });
+      save(freshDesign);
+      const preset = pixelize ? store.get().pixelPreset : 'original';
+
       if (store.get().photo === 'sample') {
         const curIdx = SAMPLES.indexOf(store.get().sampleId);
         const nextSample = SAMPLES[(curIdx + 1) % SAMPLES.length];
         store.send({ do: 'sample', sampleId: nextSample, illustrated: false });
         const mine = ++cuts;
         try {
-          const raw = await engine.cutSample(nextSample, freshDesign);
-          if (mine !== cuts || store.get().photo === 'mine') { raw.dispose(); return; }
-          const conv = await applyPixelToScene(raw, freshDesign, store.get().pixelPreset);
-          if (mine !== cuts || store.get().photo === 'mine') { conv.dispose(); return; }
-          swap(conv);
-          store.send({ do: 'recut', sheets: conv.sheets, ratio: ratioOf(conv) });
+          const fresh = await (engine.cutSample as (id: SampleId, design: Design, preset?: PixelPresetId) => Promise<Scene>)(
+            nextSample,
+            freshDesign,
+            preset,
+          );
+          if (mine !== cuts || store.get().photo === 'mine') { fresh.dispose(); return; }
+          swap(fresh);
+          store.send({ do: 'recut', sheets: fresh.sheets, ratio: ratioOf(fresh) });
           if (!pull.rest) pull.toggle();
+          store.send({ do: 'view', view: 'b' });
+          store.send({ do: 'news', news: 'Opened a surprise keepsake.' });
           box.wake();
-        } catch { /* ignore */ }
+        } catch {
+          if (!pull.rest) pull.toggle();
+          store.send({ do: 'view', view: 'b' });
+          box.wake();
+        }
       } else {
+        if (scene) {
+          const from = scene, mine = ++cuts;
+          const fresh = pixelize
+            ? await pixelize(from, freshDesign, store.get().pixelPreset).catch(() => null)
+            : await engine.recut(from, freshDesign).catch(() => null);
+          if (fresh && mine === cuts && scene === from) {
+            swap(fresh);
+            store.send({ do: 'recut', sheets: fresh.sheets, ratio: ratioOf(fresh) });
+          } else {
+            fresh?.dispose();
+          }
+        }
         if (!pull.rest) pull.toggle();
+        store.send({ do: 'view', view: 'b' });
+        store.send({ do: 'news', news: 'Opened a surprise keepsake.' });
         box.wake();
       }
     },

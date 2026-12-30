@@ -128,7 +128,7 @@ export function Shoebox({ children }: { children?: ReactNode }) {
   return (
     <main id="top" className="sb-page" data-testid="shoebox" data-view={view} data-state={state} data-photo={photo}>
       <Nav
-        onCreateClick={view === 'b' ? () => shoebox.setView('a') : choose}
+        onCreateClick={view === 'b' ? () => shoebox.startOver() : choose}
         ctaLabel={view === 'b' ? 'Start over' : 'Create yours'}
       />
 
