@@ -28,9 +28,9 @@ export const WORLD_CONFIG = {
     [1024, 316],
   ] as readonly (readonly [number, number])[],
   glows: [
-    { id: 'cabin', x: 194, y: 468, r: 44, rgb: [247, 201, 110] as const, dayAlpha: 0.42, nightAlpha: 0.84 },
-    { id: 'lamp', x: 448, y: 410, r: 52, rgb: [255, 224, 150] as const, dayAlpha: 0.45, nightAlpha: 0.90 },
-    { id: 'lantern', x: 810, y: 514, r: 32, rgb: [247, 201, 110] as const, dayAlpha: 0.56, nightAlpha: 0.0 },
+    { id: 'cabin', x: 194, y: 468, r: 40, rgb: [247, 201, 110] as const, dayAlpha: 0.24, nightAlpha: 0.52 },
+    { id: 'lamp', x: 448, y: 410, r: 46, rgb: [255, 224, 150] as const, dayAlpha: 0.26, nightAlpha: 0.56 },
+    { id: 'lantern', x: 810, y: 514, r: 28, rgb: [247, 201, 110] as const, dayAlpha: 0.34, nightAlpha: 0.0 },
   ],
   chimney: { x: 152, y: 398 },
   sprites: {
@@ -457,8 +457,8 @@ export function WinterCanvas({
             const thr = (BAYER4[((y / px) & 3) * 4 + ((x / px) & 3)] + 0.5) / 16;
             if (intensity > thr * 0.95) {
               ctx.fillStyle = p < 0.45
-                ? 'rgba(72, 238, 174, 0.16)'
-                : 'rgba(116, 232, 214, 0.11)';
+                ? 'rgba(72, 238, 174, 0.10)'
+                : 'rgba(116, 232, 214, 0.07)';
               ctx.fillRect(x, y, colStep, px);
             }
           }

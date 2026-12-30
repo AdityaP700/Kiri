@@ -21,30 +21,30 @@
   color: #FFF8EE;
 }
 
-/* Figma-style crisp studio cursor on fine-pointer desktop devices */
+/* Figma-style bold studio cursor (30x30) on fine-pointer desktop devices */
 @media (pointer: fine) {
   .sb-page {
-    cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='22' viewBox='0 0 24 24'%3E%3Cpath d='M4 2.5L19.5 11.2L12.4 12.9L9.6 19.8L4 2.5Z' fill='%23231612' stroke='%23FFFDF9' stroke-width='1.8' stroke-linejoin='round'/%3E%3C/svg%3E") 3 2, default;
+    cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='30' height='30' viewBox='0 0 24 24'%3E%3Cpath d='M4 2.5L20 11.4L12.6 13.1L9.7 20.4L4 2.5Z' fill='%23231612' stroke='%23FFFDF9' stroke-width='2' stroke-linejoin='round'/%3E%3C/svg%3E") 4 3, default;
   }
   .sb-page a,
   .sb-page button,
   .sb-page [role="button"],
   .sb-page label,
   .sb-page select {
-    cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='22' viewBox='0 0 24 24'%3E%3Cpath d='M4 2.5L19.5 11.2L12.4 12.9L9.6 19.8L4 2.5Z' fill='%23B94735' stroke='%23FFFDF9' stroke-width='1.8' stroke-linejoin='round'/%3E%3C/svg%3E") 3 2, pointer;
+    cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='30' height='30' viewBox='0 0 24 24'%3E%3Cpath d='M4 2.5L20 11.4L12.6 13.1L9.7 20.4L4 2.5Z' fill='%23B94735' stroke='%23FFFDF9' stroke-width='2' stroke-linejoin='round'/%3E%3C/svg%3E") 4 3, pointer;
   }
   .sb-page[data-sky="night"] {
-    cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='22' viewBox='0 0 24 24'%3E%3Cpath d='M4 2.5L19.5 11.2L12.4 12.9L9.6 19.8L4 2.5Z' fill='%23FFF8EE' stroke='%23102024' stroke-width='1.8' stroke-linejoin='round'/%3E%3C/svg%3E") 3 2, default;
+    cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='30' height='30' viewBox='0 0 24 24'%3E%3Cpath d='M4 2.5L20 11.4L12.6 13.1L9.7 20.4L4 2.5Z' fill='%23FFF8EE' stroke='%23102024' stroke-width='2' stroke-linejoin='round'/%3E%3C/svg%3E") 4 3, default;
   }
   .sb-page[data-sky="night"] a,
   .sb-page[data-sky="night"] button,
   .sb-page[data-sky="night"] [role="button"] {
-    cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='22' viewBox='0 0 24 24'%3E%3Cpath d='M4 2.5L19.5 11.2L12.4 12.9L9.6 19.8L4 2.5Z' fill='%23F7C96E' stroke='%23102024' stroke-width='1.8' stroke-linejoin='round'/%3E%3C/svg%3E") 3 2, pointer;
+    cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='30' height='30' viewBox='0 0 24 24'%3E%3Cpath d='M4 2.5L20 11.4L12.6 13.1L9.7 20.4L4 2.5Z' fill='%23F7C96E' stroke='%23102024' stroke-width='2' stroke-linejoin='round'/%3E%3C/svg%3E") 4 3, pointer;
   }
 }
 
 .sb-page ::selection {
-  background: #FF9666;
+  background: var(--sb-sel-bg, #F4B896);
   color: #231612;
 }
 
@@ -179,6 +179,13 @@
 }
 .sb-hl-word.is-hl-accent .sb-accent-curve {
   opacity: 0;
+}
+.sb-phrase-swap {
+  animation: sb-phrase-in 320ms var(--ease-paper) both;
+}
+@keyframes sb-phrase-in {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 .sb-subhead {
   margin: 12px auto 0; max-width: 58ch;

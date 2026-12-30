@@ -29,26 +29,49 @@ function PencilMark() {
   );
 }
 
-const HL_COLORS = ['#FF9666', '#FF8CE0', '#8FB4FF', '#F5C769', '#8FD6A8'] as const;
+// Muted editorial highlighter palette (calm, low-glow)
+const HL_COLORS = ['#F4B896', '#E8B4D4', '#B4C8EE', '#EDD194', '#B6D4BE'] as const;
 
-/** Editorial headline with Figma-style color-cycling highlight on hover. */
-function HeroHeadline() {
-  const [hlIdx, setHlIdx] = useState(0);
+const RECURRING_PHRASES = [
+  'paper world.',
+  'keepsake box.',
+  'winter memory.',
+  'pixel postcard.',
+  'folded gift.',
+] as const;
+
+/** Editorial headline with recurring phrase rotation and calm color-cycling highlight. */
+function HeroHeadline({
+  hlColor,
+  onCycleColor,
+}: {
+  hlColor: string;
+  onCycleColor: () => void;
+}) {
+  const [phraseIdx, setPhraseIdx] = useState(0);
   const [activePart, setActivePart] = useState<string | null>(null);
 
+  useEffect(() => {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const id = window.setInterval(() => {
+      setPhraseIdx(i => (i + 1) % RECURRING_PHRASES.length);
+    }, 2600);
+    return () => window.clearInterval(id);
+  }, []);
+
   const enter = (part: string) => {
-    setHlIdx(i => (i + 1) % HL_COLORS.length);
+    onCycleColor();
     setActivePart(part);
   };
   const leave = () => setActivePart(null);
-  const hlBg = HL_COLORS[hlIdx];
+  const phrase = RECURRING_PHRASES[phraseIdx];
 
   return (
     <div className="sb-hero-head">
       <h1>
         <span
           className={`sb-hl-word ${activePart === 'turn' ? 'is-hl' : ''}`}
-          style={activePart === 'turn' ? { backgroundColor: hlBg } : undefined}
+          style={activePart === 'turn' ? { backgroundColor: hlColor } : undefined}
           onMouseEnter={() => enter('turn')}
           onMouseLeave={leave}
         >
@@ -56,7 +79,7 @@ function HeroHeadline() {
         </span>{' '}
         <span
           className={`sb-hl-word ${activePart === 'into' ? 'is-hl' : ''}`}
-          style={activePart === 'into' ? { backgroundColor: hlBg } : undefined}
+          style={activePart === 'into' ? { backgroundColor: hlColor } : undefined}
           onMouseEnter={() => enter('into')}
           onMouseLeave={leave}
         >
@@ -65,19 +88,20 @@ function HeroHeadline() {
         <br />
         <span
           className={`sb-hl-word ${activePart === 'little' ? 'is-hl' : ''}`}
-          style={activePart === 'little' ? { backgroundColor: hlBg } : undefined}
+          style={activePart === 'little' ? { backgroundColor: hlColor } : undefined}
           onMouseEnter={() => enter('little')}
           onMouseLeave={leave}
         >
           a little
         </span>{' '}
         <em
-          className={`sb-hero-accent sb-hl-word ${activePart === 'paper' ? 'is-hl is-hl-accent' : ''}`}
-          style={activePart === 'paper' ? { backgroundColor: hlBg } : undefined}
+          key={phrase}
+          className={`sb-hero-accent sb-hl-word sb-phrase-swap ${activePart === 'paper' ? 'is-hl is-hl-accent' : ''}`}
+          style={activePart === 'paper' ? { backgroundColor: hlColor } : undefined}
           onMouseEnter={() => enter('paper')}
           onMouseLeave={leave}
         >
-          paper world.
+          {phrase}
           <svg className="sb-accent-curve" viewBox="0 0 240 14" fill="none" aria-hidden="true">
             <path d="M3 10.5C64 3.5 162 2.5 237 9" stroke="currentColor" strokeWidth="3" strokeLinecap="round" opacity="0.45" />
           </svg>
@@ -114,7 +138,10 @@ export function Shoebox({ children }: { children?: ReactNode }) {
   const [from, setFrom] = useState<DOMRect | null>(null);
   const [previewGift, setPreviewGift] = useState(false);
   const [skyMode, setSkyMode] = useState<'day' | 'night'>('day');
+  const [hlIdx, setHlIdx] = useState(0);
   const isPreview = view === 'b' && previewGift;
+  const hlColor = HL_COLORS[hlIdx];
+  const cycleHlColor = useCallback(() => { setHlIdx(i => (i + 1) % HL_COLORS.length); }, []);
 
   const toggleGiftPreview = useCallback(() => {
     setPreviewGift(prev => {
@@ -207,7 +234,17 @@ export function Shoebox({ children }: { children?: ReactNode }) {
   };
 
   return (
-    <main id="top" className="sb-page" data-testid="shoebox" data-sky={skyMode} data-view={view} data-state={state} data-photo={photo}>
+    <main
+      id="top"
+      className="sb-page"
+      data-testid="shoebox"
+      data-sky={skyMode}
+      data-view={view}
+      data-state={state}
+      data-photo={photo}
+      style={{ '--sb-sel-bg': hlColor } as React.CSSProperties}
+      onPointerDown={cycleHlColor}
+    >
       <WorldBackdrop mode={skyMode} dimmed={working} />
       <Nav
         skyMode={skyMode}
@@ -224,7 +261,7 @@ export function Shoebox({ children }: { children?: ReactNode }) {
         aria-label="Make your keepsake box"
       >
         {/* State A Centered Headline */}
-        {view === 'a' && <HeroHeadline />}
+        {view === 'a' && <HeroHeadline hlColor={hlColor} onCycleColor={cycleHlColor} />}
 
         {/* State B Title Line above the two columns */}
         {view === 'b' && (
