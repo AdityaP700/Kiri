@@ -28,9 +28,9 @@ export const WORLD_CONFIG = {
     [1024, 316],
   ] as readonly (readonly [number, number])[],
   glows: [
-    { id: 'cabin', x: 194, y: 468, r: 44, rgb: [247, 201, 110] as const, dayAlpha: 0.42, nightAlpha: 0.84 },
-    { id: 'lamp', x: 448, y: 410, r: 52, rgb: [255, 224, 150] as const, dayAlpha: 0.45, nightAlpha: 0.90 },
-    { id: 'lantern', x: 810, y: 514, r: 32, rgb: [247, 201, 110] as const, dayAlpha: 0.56, nightAlpha: 0.0 },
+    { id: 'cabin', x: 194, y: 468, r: 40, rgb: [247, 201, 110] as const, dayAlpha: 0.24, nightAlpha: 0.52 },
+    { id: 'lamp', x: 448, y: 410, r: 46, rgb: [255, 224, 150] as const, dayAlpha: 0.26, nightAlpha: 0.56 },
+    { id: 'lantern', x: 810, y: 514, r: 28, rgb: [247, 201, 110] as const, dayAlpha: 0.34, nightAlpha: 0.0 },
   ],
   chimney: { x: 152, y: 398 },
   sprites: {
@@ -220,14 +220,14 @@ interface BirdSpec {
 }
 
 const DAY_BIRDS: readonly BirdSpec[] = [
-  { baseX: 90, baseY: 186, speedLoops: 1, flapCycles: 12, phase: 0.0, tiny: false },
-  { baseX: 148, baseY: 168, speedLoops: 1, flapCycles: 14, phase: 1.4, tiny: false },
-  { baseX: 140, baseY: 208, speedLoops: 1, flapCycles: 11, phase: 2.7, tiny: false },
-  { baseX: 48, baseY: 196, speedLoops: 1, flapCycles: 15, phase: 0.8, tiny: true },
-  { baseX: 206, baseY: 190, speedLoops: 1, flapCycles: 13, phase: 3.9, tiny: true },
+  { baseX: 90, baseY: 214, speedLoops: 1, flapCycles: 12, phase: 0.0, tiny: false },
+  { baseX: 148, baseY: 204, speedLoops: 1, flapCycles: 14, phase: 1.4, tiny: false },
+  { baseX: 140, baseY: 232, speedLoops: 1, flapCycles: 11, phase: 2.7, tiny: false },
+  { baseX: 48, baseY: 222, speedLoops: 1, flapCycles: 15, phase: 0.8, tiny: true },
+  { baseX: 206, baseY: 218, speedLoops: 1, flapCycles: 13, phase: 3.9, tiny: true },
   // Second staggered pair across the right sky so birds are always visibly crossing
-  { baseX: 640, baseY: 176, speedLoops: 1, flapCycles: 12, phase: 4.5, tiny: false },
-  { baseX: 696, baseY: 202, speedLoops: 1, flapCycles: 14, phase: 2.1, tiny: true },
+  { baseX: 640, baseY: 210, speedLoops: 1, flapCycles: 12, phase: 4.5, tiny: false },
+  { baseX: 696, baseY: 228, speedLoops: 1, flapCycles: 14, phase: 2.1, tiny: true },
 ];
 
 const NIGHT_BIRDS: readonly BirdSpec[] = [
@@ -457,8 +457,8 @@ export function WinterCanvas({
             const thr = (BAYER4[((y / px) & 3) * 4 + ((x / px) & 3)] + 0.5) / 16;
             if (intensity > thr * 0.95) {
               ctx.fillStyle = p < 0.45
-                ? 'rgba(72, 238, 174, 0.16)'
-                : 'rgba(116, 232, 214, 0.11)';
+                ? 'rgba(72, 238, 174, 0.10)'
+                : 'rgba(116, 232, 214, 0.07)';
               ctx.fillRect(x, y, colStep, px);
             }
           }
