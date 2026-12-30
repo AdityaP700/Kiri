@@ -126,7 +126,12 @@ export function createShoebox({ engine, pixelize, thumb = thumbOf, finish = 400 
     async start(): Promise<void> {
       if (begun) return;
       begun = true;
-      store.send({ do: 'design', design: saved(store.get().design) });
+      const loaded = saved(store.get().design);
+      const isSampleGreeting = Object.values(SAMPLE_GREETINGS).includes(loaded.line);
+      const bootDesign = isSampleGreeting
+        ? { ...loaded, line: SAMPLE_GREETINGS[DEFAULT_SAMPLE] }
+        : loaded;
+      store.send({ do: 'design', design: bootDesign });
       void engine.helperReady().then(helper => store.send({ do: 'helper', helper }), () => {});
       const mine = ++cuts;
       try {
@@ -218,7 +223,7 @@ export function createShoebox({ engine, pixelize, thumb = thumbOf, finish = 400 
       box.wake();
       if (wasEmptyOrMine) {
         const sampleId = store.get().sampleId;
-        const design = store.get().design;
+        const design: Design = { ...store.get().design, line: SAMPLE_GREETINGS[sampleId] };
         const preset = pixelize ? store.get().pixelPreset : 'original';
         const mine = ++cuts;
         void (engine.cutSample as (id: SampleId, design: Design, preset?: PixelPresetId) => Promise<Scene>)(
@@ -228,6 +233,7 @@ export function createShoebox({ engine, pixelize, thumb = thumbOf, finish = 400 
         ).then(fresh => {
           if (mine !== cuts || store.get().photo === 'mine') { fresh.dispose(); return; }
           swap(fresh);
+          store.send({ do: 'design', design, recordHistory: false });
           store.send({ do: 'recut', sheets: fresh.sheets, ratio: ratioOf(fresh) });
           box.wake();
         }, () => {});
@@ -321,9 +327,17 @@ export function createShoebox({ engine, pixelize, thumb = thumbOf, finish = 400 
       box.wake();
     },
 
-    /** Surprise me: randomizes style & cycles bundled postcard photos right in the live box (stays in current view so you can click repeatedly). */
+    /** Surprise me: shuts the box, swaps the next postcard + matching greeting atomically while shut, then springs open to reveal it. */
     async surpriseMe(): Promise<void> {
       const preset = pixelize ? store.get().pixelPreset : 'original';
+      const wasOpen = pull.rest === 1;
+
+      // 1. Shut the box first so the old photo and new label never clash on screen.
+      if (wasOpen) {
+        pull.shut();
+        box.wake();
+      }
+      const minShut = wasOpen ? new Promise<void>(done => setTimeout(done, 240)) : Promise.resolve();
 
       if (store.get().photo === 'sample') {
         const curIdx = SAMPLES.indexOf(store.get().sampleId);
@@ -332,21 +346,26 @@ export function createShoebox({ engine, pixelize, thumb = thumbOf, finish = 400 
           ...looks.surprise(store.get().design),
           line: SAMPLE_GREETINGS[nextSample],
         };
-        store.send({ do: 'design', design: freshDesign, recordHistory: true });
-        save(freshDesign);
-        store.send({ do: 'sample', sampleId: nextSample, illustrated: false });
         const mine = ++cuts;
         try {
-          const fresh = await (engine.cutSample as (id: SampleId, design: Design, preset?: PixelPresetId) => Promise<Scene>)(
-            nextSample,
-            freshDesign,
-            preset,
-          );
+          const [fresh] = await Promise.all([
+            (engine.cutSample as (id: SampleId, design: Design, preset?: PixelPresetId) => Promise<Scene>)(
+              nextSample,
+              freshDesign,
+              preset,
+            ),
+            minShut,
+          ]);
           if (mine !== cuts || store.get().photo === 'mine') { fresh.dispose(); return; }
+          // 2. Swap scene + matching design/greeting atomically while shut.
           swap(fresh);
+          store.send({ do: 'sample', sampleId: nextSample, illustrated: false });
+          store.send({ do: 'design', design: freshDesign, recordHistory: true });
+          save(freshDesign);
           store.send({ do: 'recut', sheets: fresh.sheets, ratio: ratioOf(fresh) });
-          if (!pull.rest) pull.toggle();
           store.send({ do: 'news', news: `Opened ${SAMPLE_GREETINGS[nextSample]}.` });
+          // 3. Spring the box open to reveal the matching surprise postcard.
+          if (!pull.rest) pull.toggle();
           box.wake();
         } catch {
           if (!pull.rest) pull.toggle();
@@ -354,19 +373,26 @@ export function createShoebox({ engine, pixelize, thumb = thumbOf, finish = 400 
         }
       } else {
         const freshDesign = looks.surprise(store.get().design);
-        store.send({ do: 'design', design: freshDesign, recordHistory: true });
-        save(freshDesign);
         if (scene) {
           const from = scene, mine = ++cuts;
-          const fresh = pixelize
-            ? await pixelize(from, freshDesign, store.get().pixelPreset).catch(() => null)
-            : await engine.recut(from, freshDesign).catch(() => null);
+          const [fresh] = await Promise.all([
+            pixelize
+              ? pixelize(from, freshDesign, store.get().pixelPreset).catch(() => null)
+              : engine.recut(from, freshDesign).catch(() => null),
+            minShut,
+          ]);
           if (fresh && mine === cuts && scene === from) {
             swap(fresh);
+            store.send({ do: 'design', design: freshDesign, recordHistory: true });
+            save(freshDesign);
             store.send({ do: 'recut', sheets: fresh.sheets, ratio: ratioOf(fresh) });
           } else {
             fresh?.dispose();
           }
+        } else {
+          await minShut;
+          store.send({ do: 'design', design: freshDesign, recordHistory: true });
+          save(freshDesign);
         }
         if (!pull.rest) pull.toggle();
         store.send({ do: 'news', news: 'Refreshed keepsake style.' });
