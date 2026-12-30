@@ -15,6 +15,7 @@ import { usePhotoIn } from './use-photo-in';
 import { useShoebox } from './use-shoebox';
 import { PixelSprite } from './winter-world/pixel-sprites';
 import { WinterScene } from './winter-world/winter-scene';
+import { WorldBackdrop } from './winter-world/world-backdrop';
 
 /** Pencil SVG hooked on the top-right corner of the drop bar at rotate(-6deg). */
 function PencilMark() {
@@ -52,6 +53,7 @@ export function Shoebox({ children }: { children?: ReactNode }) {
 
   const [from, setFrom] = useState<DOMRect | null>(null);
   const [previewGift, setPreviewGift] = useState(false);
+  const [skyMode, setSkyMode] = useState<'day' | 'night'>('day');
   const isPreview = view === 'b' && previewGift;
 
   const toggleGiftPreview = useCallback(() => {
@@ -145,8 +147,11 @@ export function Shoebox({ children }: { children?: ReactNode }) {
   };
 
   return (
-    <main id="top" className="sb-page" data-testid="shoebox" data-view={view} data-state={state} data-photo={photo}>
+    <main id="top" className="sb-page" data-testid="shoebox" data-sky={skyMode} data-view={view} data-state={state} data-photo={photo}>
+      <WorldBackdrop mode={skyMode} dimmed={working} />
       <Nav
+        skyMode={skyMode}
+        onToggleSky={setSkyMode}
         onCreateClick={view === 'b' ? () => { setPreviewGift(false); shoebox.startOver(); } : undefined}
         ctaLabel={view === 'b' ? 'Start over' : undefined}
       />
