@@ -58,10 +58,14 @@ const CROWD: DecorationId[][] = [['cranes', 'stars', 'lanterns', 'lights'], ['tr
 
 function surprise(now: Design): Design {
   const other = <K extends string>(list: Record<K, unknown>, was: K) => any(keys(list).filter(k => k !== was));
-  const pool = keys(decorations).map(k => ({ k, at: Math.random() })).sort((a, b) => a.at - b.at);
+  // Keep postcards clean and timeless: never drop giant year numbers in Surprise me, and limit to 2 subtle accents.
+  const pool = keys(decorations)
+    .filter(k => k !== 'year')
+    .map(k => ({ k, at: Math.random() }))
+    .sort((a, b) => a.at - b.at);
   const inside: DecorationId[] = [];
   for (const { k } of pool) {
-    if (inside.length < 4 && !CROWD.some(g => g.includes(k) && g.some(x => inside.includes(x)))) inside.push(k);
+    if (inside.length < 2 && !CROWD.some(g => g.includes(k) && g.some(x => inside.includes(x)))) inside.push(k);
   }
   return {
     fold: other(folds, now.fold), paper: other(papers, now.paper), hue: other(hues, now.hue), inside,
