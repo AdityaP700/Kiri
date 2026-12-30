@@ -79,11 +79,9 @@ export function WinterScene({
           </svg>
 
           <div className="sb-santa"><PixelSprite name="santaSleigh" /></div>
-          <div className="sb-smoke"><span /><span /><span /></div>
 
           <div className="sb-prop sb-pine-l1"><PixelSprite name="pineTall" /></div>
           <div className="sb-prop sb-pine-l2"><PixelSprite name="pineSmall" /></div>
-          <div className="sb-prop sb-cabin"><PixelSprite name="cabin" /></div>
           <div className="sb-prop sb-lamp"><PixelSprite name="lamp" /></div>
           <div className="sb-prop sb-fox"><PixelSprite name="fox" /></div>
           <div className="sb-prop sb-snowman"><PixelSprite name="snowman" /></div>

@@ -71,6 +71,7 @@
   transition: transform 140ms ease, background-color 140ms ease;
 }
 .sb-nav-cta:hover { background: rgba(66, 37, 29, 0.06); transform: translateY(-1px); }
+.sb-nav-spacer { width: 108px; flex: none; }
 
 /* ---- Main Stage Shell ---- */
 .sb-stage-shell {
@@ -387,6 +388,24 @@
   width: min(92%, calc(252px / var(--ratio, 0.88))); max-height: 100%;
 }
 .box { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: pan-y; user-select: none; border-radius: 6px; }
+/* Inline clickable ribbon editor positioned directly over the painted ribbon at the bottom of the canvas */
+.sb-ribbon-hit {
+  position: absolute; z-index: 8; left: 16%; right: 16%; bottom: 1%; height: 13%;
+  border: 1.5px dashed transparent; border-radius: 6px; background: transparent;
+  cursor: text; padding: 0; transition: border-color 140ms ease, background-color 140ms ease;
+}
+.sb-ribbon-hit:hover, .sb-ribbon-hit:focus-visible {
+  border-color: rgba(185, 71, 53, 0.65);
+  background: rgba(255, 251, 244, 0.22);
+}
+.sb-ribbon-inline-input {
+  position: absolute; z-index: 12; left: 12%; right: 12%; bottom: 0.8%; height: 13.5%; min-height: 28px;
+  border: 2px solid var(--terracotta); border-radius: 6px;
+  background: var(--bg-card); color: var(--ink-brown);
+  text-align: center; font: 700 clamp(11px, 3.2cqw, 16px) var(--font-sans);
+  padding: 0 8px; box-shadow: 0 3px 10px rgba(66, 37, 29, 0.18);
+}
+.sb-ribbon-inline-input:focus { outline: none; }
 .seal {
   position: absolute; z-index: 5; left: 50%; top: calc(50% - 34 / 10.8 * 1cqw);
   width: max(44px, 172 / 10.8 * 1cqw); aspect-ratio: 1; transform: translate(-50%, -50%);

@@ -21,7 +21,7 @@ const COUNTS: readonly Design['count'][] = [0, 2, 3, 4, 5, 6];
 
 export function LayersPanel() {
   const [panelScope, animate] = useAnimate();
-  const openRow: FocusRow = useShoebox(s => s.focus) ?? 'style';
+  const openRow: FocusRow | null = useShoebox(s => s.focus);
 
   // Panel entering via Motion mini useAnimate (WAAPI only, 3.3kb) with reduced-motion branch.
   useEffect(() => {
@@ -50,7 +50,7 @@ export function LayersPanel() {
   const isConverted = pixelPreset !== 'original';
 
   const selectRow = (row: FocusRow) => {
-    shoebox.setFocus(row);
+    shoebox.setFocus(openRow === row ? null : row);
   };
 
   const toggleDeco = (id: DecorationId) => {

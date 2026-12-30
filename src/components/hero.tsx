@@ -130,8 +130,8 @@ export function Shoebox({ children }: { children?: ReactNode }) {
   return (
     <main id="top" className="sb-page" data-testid="shoebox" data-view={view} data-state={state} data-photo={photo}>
       <Nav
-        onCreateClick={view === 'b' ? () => shoebox.startOver() : choose}
-        ctaLabel={view === 'b' ? 'Start over' : 'Create yours'}
+        onCreateClick={view === 'b' ? () => shoebox.startOver() : undefined}
+        ctaLabel={view === 'b' ? 'Start over' : undefined}
       />
 
       <section
@@ -144,12 +144,12 @@ export function Shoebox({ children }: { children?: ReactNode }) {
         {/* State A Centered Headline */}
         {view === 'a' && (
           <div className="sb-hero-head">
-            <p className="sb-edition-kicker" aria-hidden="true">Paper Atelier &middot; Hand-Folded Keepsakes</p>
+            <p className="sb-edition-kicker" aria-hidden="true">New Year Edition &middot; Hand-Folded Keepsakes</p>
             <h1>
               Turn a photo into<br />
               a little <em>paper world.</em>
             </h1>
-            <p className="sb-subhead">Drop a photo. We&rsquo;ll fold it into a keepsake.</p>
+            <p className="sb-subhead">Happy New Year &mdash; fold a photo into a keepsake made for someone you love.</p>
           </div>
         )}
 

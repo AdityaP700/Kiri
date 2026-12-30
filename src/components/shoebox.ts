@@ -18,9 +18,9 @@ const SAMPLE_GREETINGS: Readonly<Record<SampleId, string>> = {
   nyc: 'Greetings from New York',
   singapore: 'Greetings from Singapore',
   paris: 'Greetings from Paris',
-  alps: 'Winter in the Alps',
+  alps: 'Happy New Year',
   kyoto: 'Evenings in Kyoto',
-  house: 'Warm Winter Wishes',
+  house: 'Happy New Year',
   boats: 'Wish You Were Here',
   coffee: 'Thinking of You',
 };
@@ -141,7 +141,23 @@ export function createShoebox({ engine, pixelize, thumb = thumbOf, finish = 400 
           pixelize ? store.get().pixelPreset : 'original',
         );
         if (mine !== cuts || store.get().photo === 'mine') raw.dispose();
-        else { swap(raw); store.send({ do: 'booted', ratio: ratioOf(raw), sheets: raw.sheets }); }
+        else {
+          swap(raw);
+          store.send({ do: 'booted', ratio: ratioOf(raw), sheets: raw.sheets });
+          // Auto-open once on page load: the cover swings open on its hinge and the pop-up rises inside, then rests still.
+          const reduced = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+          if (reduced) {
+            if (!pull.rest) pull.jump(1);
+            box.wake();
+          } else {
+            window.setTimeout(() => {
+              if (!pull.rest && store.get().photo === 'sample' && !store.get().job && store.get().view === 'a') {
+                pull.toggle();
+                box.wake();
+              }
+            }, 260);
+          }
+        }
       } catch { /* an empty box still opens and still takes a photo */ }
       store.send({ do: 'booted' });
       box.wake();
@@ -445,7 +461,7 @@ export function createShoebox({ engine, pixelize, thumb = thumbOf, finish = 400 
       swap(blankScene);
       store.send({ do: 'sample', sampleId: store.get().sampleId, illustrated: true });
       store.send({ do: 'recut', sheets: 1, ratio: ratioOf(blankScene) });
-      void box.change({ inside: ['snow', 'trees', 'snowman', 'lights'], line: 'Warm Winter Wishes' }, true);
+      void box.change({ inside: ['snow', 'trees', 'snowman', 'lights'], line: 'Happy New Year' }, true);
       if (!pull.rest) pull.toggle();
       store.send({ do: 'news', news: 'Opened an illustrated keepsake without a photo.' });
       box.wake();
