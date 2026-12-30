@@ -144,10 +144,15 @@ export function Shoebox({ children }: { children?: ReactNode }) {
         {/* State A Centered Headline */}
         {view === 'a' && (
           <div className="sb-hero-head">
-            <p className="sb-edition-kicker" aria-hidden="true">New Year Edition &middot; Hand-Folded Keepsakes</p>
             <h1>
               Turn a photo into<br />
-              a little <em>paper world.</em>
+              a little{' '}
+              <em className="sb-hero-accent">
+                paper world.
+                <svg className="sb-accent-curve" viewBox="0 0 240 14" fill="none" aria-hidden="true">
+                  <path d="M3 10.5C64 3.5 162 2.5 237 9" stroke="currentColor" strokeWidth="3" strokeLinecap="round" opacity="0.45" />
+                </svg>
+              </em>
             </h1>
             <p className="sb-subhead">Happy New Year &mdash; fold a photo into a keepsake made for someone you love.</p>
           </div>
