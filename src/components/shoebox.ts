@@ -11,7 +11,18 @@ import { createStore, EMPTY_CLIP, type EffectKey } from './store';
 
 export const KEPT = 'shoebox-design';
 const PEEK = .18;
-const SAMPLES: readonly SampleId[] = ['house', 'boats', 'coffee'];
+const SAMPLES: readonly SampleId[] = ['nyc', 'singapore', 'paris', 'alps', 'kyoto', 'boats', 'coffee', 'house'];
+
+const SAMPLE_GREETINGS: Readonly<Record<SampleId, string>> = {
+  nyc: 'Greetings from New York',
+  singapore: 'Greetings from Singapore',
+  paris: 'Greetings from Paris',
+  alps: 'Winter in the Alps',
+  kyoto: 'Evenings in Kyoto',
+  house: 'Warm Winter Wishes',
+  boats: 'Wish You Were Here',
+  coffee: 'Thinking of You',
+};
 
 export const first = looks.ready.find(r => r.id === 'winter') ?? looks.ready[0];
 
@@ -292,16 +303,20 @@ export function createShoebox({ engine, pixelize, thumb = thumbOf, finish = 400 
       box.wake();
     },
 
-    /** Surprise me: randomizes style & cycles bundled sample photo, opening the keepsake in State B. */
+    /** Surprise me: randomizes style & cycles bundled postcard photos, opening the keepsake in State B. */
     async surpriseMe(): Promise<void> {
-      const freshDesign = looks.surprise(store.get().design);
-      store.send({ do: 'design', design: freshDesign, recordHistory: true });
-      save(freshDesign);
       const preset = pixelize ? store.get().pixelPreset : 'original';
 
       if (store.get().photo === 'sample') {
         const curIdx = SAMPLES.indexOf(store.get().sampleId);
+        // Start with the new postcard destinations when cycling from the default house sample
         const nextSample = SAMPLES[(curIdx + 1) % SAMPLES.length];
+        const freshDesign: Design = {
+          ...looks.surprise(store.get().design),
+          line: SAMPLE_GREETINGS[nextSample],
+        };
+        store.send({ do: 'design', design: freshDesign, recordHistory: true });
+        save(freshDesign);
         store.send({ do: 'sample', sampleId: nextSample, illustrated: false });
         const mine = ++cuts;
         try {
@@ -315,7 +330,7 @@ export function createShoebox({ engine, pixelize, thumb = thumbOf, finish = 400 
           store.send({ do: 'recut', sheets: fresh.sheets, ratio: ratioOf(fresh) });
           if (!pull.rest) pull.toggle();
           store.send({ do: 'view', view: 'b' });
-          store.send({ do: 'news', news: 'Opened a surprise keepsake.' });
+          store.send({ do: 'news', news: `Opened ${SAMPLE_GREETINGS[nextSample]}.` });
           box.wake();
         } catch {
           if (!pull.rest) pull.toggle();
@@ -323,6 +338,9 @@ export function createShoebox({ engine, pixelize, thumb = thumbOf, finish = 400 
           box.wake();
         }
       } else {
+        const freshDesign = looks.surprise(store.get().design);
+        store.send({ do: 'design', design: freshDesign, recordHistory: true });
+        save(freshDesign);
         if (scene) {
           const from = scene, mine = ++cuts;
           const fresh = pixelize
