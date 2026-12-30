@@ -30,8 +30,8 @@ export function WinterScene({
           <div className="sb-diorama-inner">
             {children}
           </div>
+          {overlay}
         </div>
-        {overlay}
       </div>
       {rail}
     </section>
