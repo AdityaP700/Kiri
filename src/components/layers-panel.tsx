@@ -65,6 +65,7 @@ function FoldIcon({ id }: { id: FoldId }) {
 export function LayersPanel() {
   const [panelScope, animate] = useAnimate();
   const [tab, setTab] = useState<StudioTab>('finish');
+  const [shareHint, setShareHint] = useState<string | null>(null);
 
   useEffect(() => {
     const el = panelScope.current as HTMLElement | null;
@@ -399,15 +400,33 @@ export function LayersPanel() {
           </button>
         )}
 
-        {clip.url ? (
-          <a href={clip.url} download={clip.filename} className="sb-btn-still" data-testid="clip-save">
-            Save clip ({clip.filename})
-          </a>
-        ) : (
-          <button type="button" className="sb-btn-still" data-testid="clip-save" onClick={() => void shoebox.savePicture()}>
-            Save still
+        <div className="sb-foot-row">
+          {clip.url ? (
+            <a href={clip.url} download={clip.filename.replace(/^shoebox/i, 'kiri')} className="sb-btn-still" data-testid="clip-save">
+              Save clip
+            </a>
+          ) : (
+            <button type="button" className="sb-btn-still" data-testid="clip-save" onClick={() => void shoebox.savePicture()}>
+              Save still
+            </button>
+          )}
+          <button
+            type="button"
+            className="sb-btn-still sb-btn-x"
+            onClick={async () => {
+              const res = await shoebox.shareOnX();
+              if (res === 'copied') setShareHint('Copied — press Ctrl+V in X to attach.');
+              else if (res === 'saved') setShareHint('Saved kiri.png — attach it in X.');
+              else setShareHint(null);
+            }}
+          >
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
+            </svg>
+            Share on X
           </button>
-        )}
+        </div>
+        {shareHint && <p className="sb-share-hint" role="status">{shareHint}</p>}
       </div>
     </aside>
   );

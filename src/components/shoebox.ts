@@ -526,9 +526,56 @@ export function createShoebox({ engine, pixelize, thumb = thumbOf, finish = 400 
         const file = await engine.picture(scene, store.get().design);
         const url = URL.createObjectURL(file);
         const a = document.createElement('a');
-        a.href = url; a.download = file.name; a.click();
+        a.href = url; a.download = file.name.replace(/^shoebox/i, 'kiri'); a.click();
         setTimeout(() => URL.revokeObjectURL(url), 1000);
       } catch { /* ignore */ }
+    },
+
+    /** Privacy-safe Share on X + native mobile share: never uploads the photo to any server. */
+    async shareOnX(): Promise<'native' | 'copied' | 'saved' | null> {
+      if (!engine.picture || !scene) return null;
+      const line = store.get().design.line.trim();
+      const text = line
+        ? `${line} — folded into a little paper world with Kiri ✨`
+        : 'Folded a memory into a little paper world with Kiri ✨';
+      try {
+        const raw = await engine.picture(scene, store.get().design);
+        const file = new File([raw], raw.name.replace(/^shoebox/i, 'kiri'), { type: raw.type || 'image/png' });
+
+        // Mobile browsers supporting Web Share Level 2 attach the file directly to X / native share sheet.
+        const nav = navigator as Navigator & { canShare?: (data: ShareData) => boolean };
+        if (typeof nav.share === 'function' && nav.canShare?.({ files: [file] })) {
+          try {
+            await nav.share({ files: [file], title: 'Kiri', text });
+            store.send({ do: 'news', news: 'Opened share sheet.' });
+            return 'native';
+          } catch (e) {
+            if ((e as Error)?.name === 'AbortError') return null;
+          }
+        }
+
+        // Desktop: copy PNG to clipboard when supported, save locally as fallback, and open X composer.
+        let copied = false;
+        if (typeof ClipboardItem !== 'undefined' && navigator.clipboard?.write) {
+          try {
+            await navigator.clipboard.write([new ClipboardItem({ [file.type]: file })]);
+            copied = true;
+          } catch { /* clipboard denied or unsupported */ }
+        }
+        if (!copied) {
+          const url = URL.createObjectURL(file);
+          const a = document.createElement('a');
+          a.href = url; a.download = file.name; a.click();
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
+        }
+
+        const intent = `https://x.com/intent/tweet?text=${encodeURIComponent(text)}`;
+        window.open(intent, '_blank', 'noopener,noreferrer');
+        store.send({ do: 'news', news: copied ? 'Copied keepsake — paste it into your X post.' : 'Saved keepsake — attach it to your X post.' });
+        return copied ? 'copied' : 'saved';
+      } catch {
+        return null;
+      }
     },
   };
   return box;

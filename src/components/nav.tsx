@@ -13,7 +13,7 @@ export function Nav({
       <div className="sb-nav">
         <a href="#top" className="sb-brand">
           <PixelSprite name="logoBox" />
-          <span>shoebox</span>
+          <span>kiri</span>
         </a>
         {onCreateClick && ctaLabel ? (
           <button type="button" className="sb-nav-cta" onClick={onCreateClick}>

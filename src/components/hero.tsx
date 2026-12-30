@@ -330,7 +330,7 @@ export function Shoebox({ children }: { children?: ReactNode }) {
       <footer className="sb-footer">
         <p className="sb-footer-brand">
           <PixelSprite name="logoBox" />
-          <span>shoebox</span>
+          <span>kiri</span>
         </p>
         <p className="sb-footer-meta">Your photo stays on this device.</p>
       </footer>
