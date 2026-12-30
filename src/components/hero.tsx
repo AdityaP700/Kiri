@@ -29,6 +29,65 @@ function PencilMark() {
   );
 }
 
+const HL_COLORS = ['#FF9666', '#FF8CE0', '#8FB4FF', '#F5C769', '#8FD6A8'] as const;
+
+/** Editorial headline with Figma-style color-cycling highlight on hover. */
+function HeroHeadline() {
+  const [hlIdx, setHlIdx] = useState(0);
+  const [activePart, setActivePart] = useState<string | null>(null);
+
+  const enter = (part: string) => {
+    setHlIdx(i => (i + 1) % HL_COLORS.length);
+    setActivePart(part);
+  };
+  const leave = () => setActivePart(null);
+  const hlBg = HL_COLORS[hlIdx];
+
+  return (
+    <div className="sb-hero-head">
+      <h1>
+        <span
+          className={`sb-hl-word ${activePart === 'turn' ? 'is-hl' : ''}`}
+          style={activePart === 'turn' ? { backgroundColor: hlBg } : undefined}
+          onMouseEnter={() => enter('turn')}
+          onMouseLeave={leave}
+        >
+          Turn a photo
+        </span>{' '}
+        <span
+          className={`sb-hl-word ${activePart === 'into' ? 'is-hl' : ''}`}
+          style={activePart === 'into' ? { backgroundColor: hlBg } : undefined}
+          onMouseEnter={() => enter('into')}
+          onMouseLeave={leave}
+        >
+          into
+        </span>
+        <br />
+        <span
+          className={`sb-hl-word ${activePart === 'little' ? 'is-hl' : ''}`}
+          style={activePart === 'little' ? { backgroundColor: hlBg } : undefined}
+          onMouseEnter={() => enter('little')}
+          onMouseLeave={leave}
+        >
+          a little
+        </span>{' '}
+        <em
+          className={`sb-hero-accent sb-hl-word ${activePart === 'paper' ? 'is-hl is-hl-accent' : ''}`}
+          style={activePart === 'paper' ? { backgroundColor: hlBg } : undefined}
+          onMouseEnter={() => enter('paper')}
+          onMouseLeave={leave}
+        >
+          paper world.
+          <svg className="sb-accent-curve" viewBox="0 0 240 14" fill="none" aria-hidden="true">
+            <path d="M3 10.5C64 3.5 162 2.5 237 9" stroke="currentColor" strokeWidth="3" strokeLinecap="round" opacity="0.45" />
+          </svg>
+        </em>
+      </h1>
+      <p className="sb-subhead">Happy New Year. Fold a photo into a keepsake made for someone you love.</p>
+    </div>
+  );
+}
+
 /** The whole page's <main>, because its state is the state of the box. */
 export function Shoebox({ children }: { children?: ReactNode }) {
   const hero = useRef<HTMLElement>(null);
@@ -165,21 +224,7 @@ export function Shoebox({ children }: { children?: ReactNode }) {
         aria-label="Make your keepsake box"
       >
         {/* State A Centered Headline */}
-        {view === 'a' && (
-          <div className="sb-hero-head">
-            <h1>
-              Turn a photo into<br />
-              a little{' '}
-              <em className="sb-hero-accent">
-                paper world.
-                <svg className="sb-accent-curve" viewBox="0 0 240 14" fill="none" aria-hidden="true">
-                  <path d="M3 10.5C64 3.5 162 2.5 237 9" stroke="currentColor" strokeWidth="3" strokeLinecap="round" opacity="0.45" />
-                </svg>
-              </em>
-            </h1>
-            <p className="sb-subhead">Happy New Year. Fold a photo into a keepsake made for someone you love.</p>
-          </div>
-        )}
+        {view === 'a' && <HeroHeadline />}
 
         {/* State B Title Line above the two columns */}
         {view === 'b' && (

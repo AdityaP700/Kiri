@@ -220,14 +220,14 @@ interface BirdSpec {
 }
 
 const DAY_BIRDS: readonly BirdSpec[] = [
-  { baseX: 90, baseY: 186, speedLoops: 1, flapCycles: 12, phase: 0.0, tiny: false },
-  { baseX: 148, baseY: 168, speedLoops: 1, flapCycles: 14, phase: 1.4, tiny: false },
-  { baseX: 140, baseY: 208, speedLoops: 1, flapCycles: 11, phase: 2.7, tiny: false },
-  { baseX: 48, baseY: 196, speedLoops: 1, flapCycles: 15, phase: 0.8, tiny: true },
-  { baseX: 206, baseY: 190, speedLoops: 1, flapCycles: 13, phase: 3.9, tiny: true },
+  { baseX: 90, baseY: 214, speedLoops: 1, flapCycles: 12, phase: 0.0, tiny: false },
+  { baseX: 148, baseY: 204, speedLoops: 1, flapCycles: 14, phase: 1.4, tiny: false },
+  { baseX: 140, baseY: 232, speedLoops: 1, flapCycles: 11, phase: 2.7, tiny: false },
+  { baseX: 48, baseY: 222, speedLoops: 1, flapCycles: 15, phase: 0.8, tiny: true },
+  { baseX: 206, baseY: 218, speedLoops: 1, flapCycles: 13, phase: 3.9, tiny: true },
   // Second staggered pair across the right sky so birds are always visibly crossing
-  { baseX: 640, baseY: 176, speedLoops: 1, flapCycles: 12, phase: 4.5, tiny: false },
-  { baseX: 696, baseY: 202, speedLoops: 1, flapCycles: 14, phase: 2.1, tiny: true },
+  { baseX: 640, baseY: 210, speedLoops: 1, flapCycles: 12, phase: 4.5, tiny: false },
+  { baseX: 696, baseY: 228, speedLoops: 1, flapCycles: 14, phase: 2.1, tiny: true },
 ];
 
 const NIGHT_BIRDS: readonly BirdSpec[] = [
