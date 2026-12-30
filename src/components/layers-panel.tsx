@@ -415,8 +415,8 @@ export function LayersPanel() {
             className="sb-btn-still sb-btn-x"
             onClick={async () => {
               const res = await shoebox.shareOnX();
-              if (res === 'copied') setShareHint('Copied — press Ctrl+V in X to attach.');
-              else if (res === 'saved') setShareHint('Saved kiri.png — attach it in X.');
+              if (res === 'copied') setShareHint('Copied. Press Ctrl+V in X to attach.');
+              else if (res === 'saved') setShareHint('Saved kiri.png. Attach it in X.');
               else setShareHint(null);
             }}
           >

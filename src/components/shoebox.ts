@@ -536,7 +536,7 @@ export function createShoebox({ engine, pixelize, thumb = thumbOf, finish = 400 
       if (!engine.picture || !scene) return null;
       const line = store.get().design.line.trim();
       const text = line
-        ? `${line} — folded into a little paper world with Kiri ✨`
+        ? `${line}. Folded into a little paper world with Kiri ✨`
         : 'Folded a memory into a little paper world with Kiri ✨';
       try {
         const raw = await engine.picture(scene, store.get().design);
@@ -571,7 +571,7 @@ export function createShoebox({ engine, pixelize, thumb = thumbOf, finish = 400 
 
         const intent = `https://x.com/intent/tweet?text=${encodeURIComponent(text)}`;
         window.open(intent, '_blank', 'noopener,noreferrer');
-        store.send({ do: 'news', news: copied ? 'Copied keepsake — paste it into your X post.' : 'Saved keepsake — attach it to your X post.' });
+        store.send({ do: 'news', news: copied ? 'Copied keepsake. Paste it into your X post.' : 'Saved keepsake. Attach it to your X post.' });
         return copied ? 'copied' : 'saved';
       } catch {
         return null;
