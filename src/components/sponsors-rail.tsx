@@ -13,7 +13,7 @@ export interface SponsorItem {
  * open sponsor cards matching the 3-slot sidebar layout.
  */
 const SPONSORS: readonly SponsorItem[] = [];
-const TOTAL_SLOTS = 3;
+const TOTAL_SLOTS = 1;
 const ADVERTISE_HREF = 'https://x.com/AdityaPat_';
 
 export function SponsorsRail() {

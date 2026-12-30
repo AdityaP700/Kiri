@@ -225,7 +225,7 @@
   width: min(460px, 68%); height: calc(100% - 28px);
 }
 [data-view="b"] .frame {
-  width: min(92%, calc(420px / var(--ratio, 0.88)));
+  width: min(92cqw, calc(92cqh / var(--ratio, 0.88)));
 }
 
 /* Fix 1: Panel and card point at each other (DOM targets outlined in --terracotta 2px offset 3px) */
@@ -610,7 +610,8 @@
 .sb-diorama-inner {
   position: relative; flex: 1; min-height: 0; width: 100%;
   background: var(--bg-card); border-radius: 8px; border: 1.5px solid rgba(66, 37, 29, 0.18);
-  display: grid; place-items: center; overflow: visible;
+  display: grid; place-items: center; overflow: hidden;
+  container-type: size;
 }
 
 /* ---- Floating Mono Rail Pill below Keepsake Diorama ---- */
@@ -644,7 +645,7 @@
 .frame {
   --scale: calc(100cqw / 1080);
   position: relative; container-type: inline-size; aspect-ratio: 1 / var(--ratio, 0.88);
-  width: min(92%, calc(272px / var(--ratio, 0.88))); max-height: 100%;
+  width: min(92cqw, calc(92cqh / var(--ratio, 0.88))); max-height: 94cqh;
 }
 .box { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: pan-y; user-select: none; border-radius: 6px; }
 /* Inline clickable ribbon editor positioned directly over the painted ribbon at the bottom of the canvas */
@@ -846,16 +847,17 @@
   filter: drop-shadow(1px 2px 0 rgba(66, 37, 29, 0.18));
 }
 
-/* Two Quiet Fallbacks (13px, adaptive Day/Night pill for legibility over snow/night ground) */
+/* Two Quiet Fallbacks (generous, legible adaptive Day/Night pill) */
 .sb-fallbacks {
-  margin-top: 12px; min-height: 26px; padding: 3px 14px; border-radius: 999px;
-  background: rgba(255, 251, 244, 0.84); border: 1px solid rgba(66, 37, 29, 0.12);
-  display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px;
-  font-size: 13px; line-height: 20px; color: var(--ink-brown);
+  margin-top: 12px; min-height: 36px; padding: 6px 20px; border-radius: 999px;
+  background: rgba(255, 251, 244, 0.92); border: 1.5px solid rgba(66, 37, 29, 0.16);
+  box-shadow: 0 2px 0 rgba(66, 37, 29, 0.08);
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px;
+  font-size: 14.5px; line-height: 22px; color: var(--ink-brown);
 }
 [data-sky="night"] .sb-fallbacks {
-  background: rgba(14, 28, 32, 0.78); border-color: rgba(255, 248, 238, 0.18);
-  color: rgba(255, 248, 238, 0.88);
+  background: rgba(14, 28, 32, 0.84); border-color: rgba(255, 248, 238, 0.20);
+  color: rgba(255, 248, 238, 0.92);
 }
 [data-sky="night"] .sb-fallback-link { color: #FFF8EE; }
 [data-sky="night"] .sb-fallback-link:hover { color: #F7C96E; }
@@ -865,16 +867,16 @@
 [data-sky="night"] .sb-editor-note { color: rgba(255, 248, 238, 0.76); }
 .sb-fallback-coarse {
   display: none; border: 0; background: none; padding: 0; cursor: pointer;
-  font: 600 13px/20px var(--font-sans); color: var(--ink-brown); text-decoration: underline; text-underline-offset: 3px;
+  font: 700 14.5px/22px var(--font-sans); color: var(--ink-brown); text-decoration: underline; text-underline-offset: 3px;
 }
-.sb-fallback-fine { display: inline; }
+.sb-fallback-fine { display: inline; opacity: 0.86; }
 @media (pointer: coarse) {
   .sb-fallback-coarse { display: inline; }
   .sb-fallback-fine { display: none; }
 }
 .sb-fallback-link {
-  border: 0; background: none; padding: 0; cursor: pointer; font: 500 13px/20px var(--font-sans);
-  color: var(--ink-muted); text-decoration: underline; text-underline-offset: 3px;
+  border: 0; background: none; padding: 0; cursor: pointer; font: 700 14.5px/22px var(--font-sans);
+  color: var(--ink-brown); text-decoration: underline; text-underline-offset: 3px;
 }
 .sb-fallback-link:hover { color: var(--terracotta); }
 .sb-fallback-link:disabled, .sb-fallback-coarse:disabled { opacity: 0.45; cursor: default; }
@@ -1075,7 +1077,7 @@
   [data-view="b"] .sb-workspace { grid-template-columns: 1fr; gap: 16px; }
   [data-view="b"] .sb-plate { height: 320px; }
   [data-view="b"] .sb-diorama-frame { width: min(296px, 84%); height: calc(100% - 18px); }
-  [data-view="b"] .frame { width: min(92%, calc(230px / var(--ratio, 0.88))); }
+  [data-view="b"] .frame { width: min(92cqw, calc(92cqh / var(--ratio, 0.88))); }
   [data-view="b"] .sb-panel { height: auto; max-height: none; }
   .sb-editor-head { flex-direction: column; align-items: flex-start; gap: 8px; margin-bottom: 12px; }
   .sb-editor-actions { width: 100%; justify-content: space-between; }
