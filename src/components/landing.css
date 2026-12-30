@@ -722,24 +722,32 @@
   background: var(--bg-ivory); color: var(--ink-brown); font: 700 13px var(--font-sans); cursor: pointer;
 }
 
-/* ---- Photo | Pixel Craft Segmented Pill tucked cleanly inside the Keepsake Card ---- */
+/* ---- Photo | Pixel Craft Side Dock beside the Keepsake Card ---- */
 .sb-stage-mode-pill {
-  position: relative; flex: none; align-self: center; margin-top: 6px; z-index: 12;
-  display: inline-flex; align-items: center; gap: 2px; padding: 2px;
-  background: var(--bg-ivory);
-  border: 1px solid rgba(66, 37, 29, 0.24); border-radius: 999px;
-  box-shadow: 0 1px 0 rgba(66, 37, 29, 0.12);
+  position: absolute; left: calc(100% + 12px); top: 14px; z-index: 12;
+  display: flex; flex-direction: column; align-items: stretch; gap: 3px; padding: 4px;
+  background: rgba(255, 251, 244, 0.94);
+  border: 1.5px solid rgba(66, 37, 29, 0.26); border-radius: 12px;
+  box-shadow: 0 3px 0 rgba(66, 37, 29, 0.14);
+}
+[data-sky="night"] .sb-stage-mode-pill {
+  background: rgba(14, 28, 32, 0.88);
+  border-color: rgba(255, 248, 238, 0.24);
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.35);
 }
 .sb-mode-seg {
-  border: 0; border-radius: 999px; padding: 4px 11px; min-height: 24px;
-  background: transparent; color: var(--ink-muted);
-  font: 600 11.5px var(--font-sans); cursor: pointer;
+  border: 0; border-radius: 8px; padding: 6px 11px; min-height: 28px;
+  background: transparent; color: var(--ink-muted); white-space: nowrap;
+  font: 600 11.5px var(--font-sans); cursor: pointer; text-align: left;
   transition: background-color 140ms ease, color 140ms ease;
 }
 .sb-mode-seg:hover { color: var(--ink-brown); }
 .sb-mode-seg[aria-pressed="true"] {
   background: var(--ink-brown); color: var(--bg-ivory);
 }
+[data-sky="night"] .sb-mode-seg { color: rgba(255, 248, 238, 0.72); }
+[data-sky="night"] .sb-mode-seg:hover { color: #FFF8EE; }
+[data-sky="night"] .sb-mode-seg[aria-pressed="true"] { background: #FFF8EE; color: #162428; }
 
 /* ---- Interactive Postage-Stamp Postcard Shelf (State A) ---- */
 .sb-stamp-shelf {
@@ -951,8 +959,11 @@
   .sb-nav { padding: 0 16px; height: 54px; }
   .sb-nav-trust { display: none; }
   .sb-accent-curve { bottom: -4px; height: 8px; }
-  .sb-stage-mode-pill { margin-top: 5px; }
-  .sb-mode-seg { padding: 3px 9px; font-size: 11px; min-height: 22px; }
+  .sb-stage-mode-pill {
+    left: auto; right: 0; top: -34px; flex-direction: row;
+    border-radius: 999px; padding: 2px; gap: 2px;
+  }
+  .sb-mode-seg { border-radius: 999px; padding: 3px 9px; font-size: 11px; min-height: 22px; }
   .sb-stamp-shelf { margin-top: 12px; }
   .sb-stamp-row {
     flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; width: 100%;
@@ -963,7 +974,7 @@
   .sb-stage-shell { padding: 8px 16px 16px; justify-content: flex-start; }
   .sb-hero-head h1 { font-size: clamp(28px, 8.2vw, 34px); line-height: 1.08; }
   .sb-subhead { font-size: 14.5px; line-height: 22px; }
-  .sb-workspace { margin-top: 14px; }
+  .sb-workspace { margin-top: 38px; }
   [data-view="b"] .sb-workspace { grid-template-columns: 1fr; gap: 16px; }
   [data-view="b"] .sb-plate { height: 320px; }
   [data-view="b"] .sb-diorama-frame { width: min(296px, 84%); height: calc(100% - 18px); }
