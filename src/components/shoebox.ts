@@ -18,9 +18,9 @@ const SAMPLE_GREETINGS: Readonly<Record<SampleId, string>> = {
   nyc: 'Greetings from New York',
   singapore: 'Greetings from Singapore',
   paris: 'Greetings from Paris',
-  alps: 'Winter in the Alps',
+  alps: 'Happy New Year',
   kyoto: 'Evenings in Kyoto',
-  house: 'Warm Winter Wishes',
+  house: 'Happy New Year',
   boats: 'Wish You Were Here',
   coffee: 'Thinking of You',
 };
@@ -141,7 +141,23 @@ export function createShoebox({ engine, pixelize, thumb = thumbOf, finish = 400 
           pixelize ? store.get().pixelPreset : 'original',
         );
         if (mine !== cuts || store.get().photo === 'mine') raw.dispose();
-        else { swap(raw); store.send({ do: 'booted', ratio: ratioOf(raw), sheets: raw.sheets }); }
+        else {
+          swap(raw);
+          store.send({ do: 'booted', ratio: ratioOf(raw), sheets: raw.sheets });
+          // Auto-open once on page load: the cover swings open on its hinge and the pop-up rises inside, then rests still.
+          const reduced = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+          if (reduced) {
+            if (!pull.rest) pull.jump(1);
+            box.wake();
+          } else {
+            window.setTimeout(() => {
+              if (!pull.rest && store.get().photo === 'sample' && !store.get().job && store.get().view === 'a') {
+                pull.toggle();
+                box.wake();
+              }
+            }, 260);
+          }
+        }
       } catch { /* an empty box still opens and still takes a photo */ }
       store.send({ do: 'booted' });
       box.wake();
@@ -256,9 +272,12 @@ export function createShoebox({ engine, pixelize, thumb = thumbOf, finish = 400 
       box.wake();
     },
 
-    /** Non-destructively switches between Original and any of the 5 pixel-art presets. */
+    /** Non-destructively switches between Photo (original) and Pixel Craft presets, closing the wrapper so the user can open the transformed keepsake. */
     async setPixelPreset(preset: PixelPresetId): Promise<void> {
+      if (preset === store.get().pixelPreset) return;
       store.send({ do: 'pixelPreset', preset });
+      pull.shut();
+      box.wake();
       if (!scene || !pixelize) return;
       const from = scene, mine = ++cuts;
       store.send({ do: 'pixelizing', active: true });
@@ -267,6 +286,7 @@ export function createShoebox({ engine, pixelize, thumb = thumbOf, finish = 400 
         if (mine !== cuts || scene !== from) { fresh.dispose(); return; }
         swap(fresh);
         store.send({ do: 'recut', sheets: fresh.sheets, ratio: ratioOf(fresh) });
+        store.send({ do: 'news', news: preset === 'original' ? 'Switched to Photo. Open the box to view.' : 'Switched to Pixel Craft. Open the box to view.' });
       } catch { /* keep current scene */ }
       finally {
         if (mine === cuts) store.send({ do: 'pixelizing', active: false });
@@ -325,6 +345,44 @@ export function createShoebox({ engine, pixelize, thumb = thumbOf, finish = 400 
       }
       store.send({ do: 'news', news: `${key} ${nextVal ? 'on' : 'off'}.` });
       box.wake();
+    },
+
+    /** Open a specific bundled postcard sample cleanly: shut -> swap photo & matching greeting -> spring open. */
+    async openSample(id: SampleId): Promise<void> {
+      const preset = pixelize ? store.get().pixelPreset : 'original';
+      const wasOpen = pull.rest === 1;
+      if (wasOpen) {
+        pull.shut();
+        box.wake();
+      }
+      const minShut = wasOpen ? new Promise<void>(done => setTimeout(done, 220)) : Promise.resolve();
+      const freshDesign: Design = {
+        ...looks.surprise(store.get().design),
+        line: SAMPLE_GREETINGS[id],
+      };
+      const mine = ++cuts;
+      try {
+        const [fresh] = await Promise.all([
+          (engine.cutSample as (sid: SampleId, design: Design, preset?: PixelPresetId) => Promise<Scene>)(
+            id,
+            freshDesign,
+            preset,
+          ),
+          minShut,
+        ]);
+        if (mine !== cuts) { fresh.dispose(); return; }
+        swap(fresh);
+        store.send({ do: 'sample', sampleId: id, illustrated: false });
+        store.send({ do: 'design', design: freshDesign, recordHistory: true });
+        save(freshDesign);
+        store.send({ do: 'recut', sheets: fresh.sheets, ratio: ratioOf(fresh) });
+        store.send({ do: 'news', news: `Opened ${SAMPLE_GREETINGS[id]}.` });
+        if (!pull.rest) pull.toggle();
+        box.wake();
+      } catch {
+        if (!pull.rest) pull.toggle();
+        box.wake();
+      }
     },
 
     /** Surprise me: shuts the box, swaps the next postcard + matching greeting atomically while shut, then springs open to reveal it. */
@@ -407,7 +465,7 @@ export function createShoebox({ engine, pixelize, thumb = thumbOf, finish = 400 
       swap(blankScene);
       store.send({ do: 'sample', sampleId: store.get().sampleId, illustrated: true });
       store.send({ do: 'recut', sheets: 1, ratio: ratioOf(blankScene) });
-      void box.change({ inside: ['snow', 'trees', 'snowman', 'lights'], line: 'Warm Winter Wishes' }, true);
+      void box.change({ inside: ['snow', 'trees', 'snowman', 'lights'], line: 'Happy New Year' }, true);
       if (!pull.rest) pull.toggle();
       store.send({ do: 'news', news: 'Opened an illustrated keepsake without a photo.' });
       box.wake();
@@ -468,9 +526,56 @@ export function createShoebox({ engine, pixelize, thumb = thumbOf, finish = 400 
         const file = await engine.picture(scene, store.get().design);
         const url = URL.createObjectURL(file);
         const a = document.createElement('a');
-        a.href = url; a.download = file.name; a.click();
+        a.href = url; a.download = file.name.replace(/^shoebox/i, 'kiri'); a.click();
         setTimeout(() => URL.revokeObjectURL(url), 1000);
       } catch { /* ignore */ }
+    },
+
+    /** Privacy-safe Share on X + native mobile share: never uploads the photo to any server. */
+    async shareOnX(): Promise<'native' | 'copied' | 'saved' | null> {
+      if (!engine.picture || !scene) return null;
+      const line = store.get().design.line.trim();
+      const text = line
+        ? `${line} — folded into a little paper world with Kiri ✨`
+        : 'Folded a memory into a little paper world with Kiri ✨';
+      try {
+        const raw = await engine.picture(scene, store.get().design);
+        const file = new File([raw], raw.name.replace(/^shoebox/i, 'kiri'), { type: raw.type || 'image/png' });
+
+        // Mobile browsers supporting Web Share Level 2 attach the file directly to X / native share sheet.
+        const nav = navigator as Navigator & { canShare?: (data: ShareData) => boolean };
+        if (typeof nav.share === 'function' && nav.canShare?.({ files: [file] })) {
+          try {
+            await nav.share({ files: [file], title: 'Kiri', text });
+            store.send({ do: 'news', news: 'Opened share sheet.' });
+            return 'native';
+          } catch (e) {
+            if ((e as Error)?.name === 'AbortError') return null;
+          }
+        }
+
+        // Desktop: copy PNG to clipboard when supported, save locally as fallback, and open X composer.
+        let copied = false;
+        if (typeof ClipboardItem !== 'undefined' && navigator.clipboard?.write) {
+          try {
+            await navigator.clipboard.write([new ClipboardItem({ [file.type]: file })]);
+            copied = true;
+          } catch { /* clipboard denied or unsupported */ }
+        }
+        if (!copied) {
+          const url = URL.createObjectURL(file);
+          const a = document.createElement('a');
+          a.href = url; a.download = file.name; a.click();
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
+        }
+
+        const intent = `https://x.com/intent/tweet?text=${encodeURIComponent(text)}`;
+        window.open(intent, '_blank', 'noopener,noreferrer');
+        store.send({ do: 'news', news: copied ? 'Copied keepsake — paste it into your X post.' : 'Saved keepsake — attach it to your X post.' });
+        return copied ? 'copied' : 'saved';
+      } catch {
+        return null;
+      }
     },
   };
   return box;

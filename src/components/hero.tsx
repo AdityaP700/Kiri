@@ -1,13 +1,14 @@
 'use client';
 import { startTransition, useCallback, useEffect, useRef, useState, ViewTransition, type ReactNode } from 'react';
 import { useAnimate } from 'motion/react-mini';
-import { prefetchHelper } from '@/engine';
+import { looks, prefetchHelper, type HueId } from '@/engine';
 import { Flight } from './flight';
 import { LayersPanel } from './layers-panel';
 import { Nav } from './nav';
 import { Note } from './note';
 import { PaperBox } from './paper-box';
 import { PlateRail } from './plate-rail';
+import { PostcardShelf } from './postcard-shelf';
 import { shoebox } from './shoebox';
 import { layoutOf, stateOf } from './store';
 import { usePhotoIn } from './use-photo-in';
@@ -45,10 +46,28 @@ export function Shoebox({ children }: { children?: ReactNode }) {
   const opened = useShoebox(s => s.opened);
   const boxPhase = useShoebox(s => s.box);
   const illustrated = useShoebox(s => s.illustrated);
+  const pixelPreset = useShoebox(s => s.pixelPreset);
   const over = useShoebox(s => s.over);
   const news = useShoebox(s => s.news);
 
   const [from, setFrom] = useState<DOMRect | null>(null);
+  const [previewGift, setPreviewGift] = useState(false);
+  const isPreview = view === 'b' && previewGift;
+
+  const toggleGiftPreview = useCallback(() => {
+    setPreviewGift(prev => {
+      const next = !prev;
+      if (next) {
+        shoebox.pull.shut();
+        shoebox.wake();
+        window.setTimeout(() => {
+          if (!shoebox.pull.rest) shoebox.pull.toggle();
+          shoebox.wake();
+        }, 260);
+      }
+      return next;
+    });
+  }, []);
 
   // Idle prefetch of the 41 MB cutter after first paint (no UI change).
   useEffect(() => {
@@ -128,8 +147,8 @@ export function Shoebox({ children }: { children?: ReactNode }) {
   return (
     <main id="top" className="sb-page" data-testid="shoebox" data-view={view} data-state={state} data-photo={photo}>
       <Nav
-        onCreateClick={view === 'b' ? () => shoebox.startOver() : choose}
-        ctaLabel={view === 'b' ? 'Start over' : 'Create yours'}
+        onCreateClick={view === 'b' ? () => { setPreviewGift(false); shoebox.startOver(); } : undefined}
+        ctaLabel={view === 'b' ? 'Start over' : undefined}
       />
 
       <section
@@ -144,40 +163,96 @@ export function Shoebox({ children }: { children?: ReactNode }) {
           <div className="sb-hero-head">
             <h1>
               Turn a photo into<br />
-              a little <em>paper world.</em>
+              a little{' '}
+              <em className="sb-hero-accent">
+                paper world.
+                <svg className="sb-accent-curve" viewBox="0 0 240 14" fill="none" aria-hidden="true">
+                  <path d="M3 10.5C64 3.5 162 2.5 237 9" stroke="currentColor" strokeWidth="3" strokeLinecap="round" opacity="0.45" />
+                </svg>
+              </em>
             </h1>
-            <p className="sb-subhead">Drop a photo. We&rsquo;ll fold it into a keepsake.</p>
+            <p className="sb-subhead">Happy New Year &mdash; fold a photo into a keepsake made for someone you love.</p>
           </div>
         )}
 
         {/* State B Title Line above the two columns */}
         {view === 'b' && (
           <div className="sb-editor-head">
-            <h2 className="sb-editor-title">{designLine.trim() || 'Winter keepsake'}</h2>
-            <p className="sb-editor-note">05 LAYERS &middot; STAYS ON THIS DEVICE</p>
+            <h2 className="sb-editor-title">{designLine.trim() || 'Happy New Year'}</h2>
+            <div className="sb-editor-actions">
+              <button
+                type="button"
+                className={`sb-preview-btn ${isPreview ? 'is-active' : ''}`}
+                onClick={toggleGiftPreview}
+              >
+                {isPreview ? '← Back to studio' : 'Preview gift'}
+              </button>
+              <p className="sb-editor-note">STAYS ON THIS DEVICE</p>
+            </div>
           </div>
         )}
 
-        {/* Workspace Grid (1 col in State A, 2 cols [plate | 352px panel] in State B — Plate NEVER unmounts) */}
-        <div className="sb-workspace">
+        {/* Workspace Grid (1 col in State A or Gift Preview, 2 cols [plate | 360px studio] in State B — Plate NEVER unmounts) */}
+        <div className={`sb-workspace ${isPreview ? 'is-preview' : ''}`}>
           <ViewTransition name="plate">
             <div className="sb-plate-wrap">
               <WinterScene
-                focusTarget={view === 'b' ? focus : null}
+                focusTarget={view === 'b' && !isPreview ? focus : null}
                 dimmed={working}
                 rail={<PlateRail />}
                 overlay={problem ? (
                   <div className="sb-plate-note">
                     <Note kind={problem} onChoose={choose} onRetry={retry} />
                   </div>
+                ) : !working && !illustrated && !isPreview ? (
+                  <div className="sb-stage-mode-pill" role="group" aria-label="Keepsake finish">
+                    <button
+                      type="button"
+                      className="sb-mode-seg"
+                      aria-pressed={pixelPreset === 'original'}
+                      onClick={() => void shoebox.setPixelPreset('original')}
+                    >
+                      Photo
+                    </button>
+                    <button
+                      type="button"
+                      className="sb-mode-seg"
+                      aria-pressed={pixelPreset !== 'original'}
+                      onClick={() => void shoebox.setPixelPreset(pixelPreset === 'original' ? 'storybook' : pixelPreset)}
+                    >
+                      Pixel Craft
+                    </button>
+                  </div>
                 ) : undefined}
               >
                 <PaperBox hero={hero} />
               </WinterScene>
+
+              {/* Quick tactile color inkwell strip right below the card in State B */}
+              {view === 'b' && !isPreview && (
+                <div className="sb-quick-inkwells" role="group" aria-label="Quick paper colors">
+                  <span className="sb-quick-ink-label">Paper color</span>
+                  <div className="sb-quick-ink-dots">
+                    {(Object.entries(looks.hues) as [HueId, { name: string }][]).map(([id, h]) => (
+                      <button
+                        key={id}
+                        type="button"
+                        className="sb-quick-ink-btn"
+                        aria-pressed={hue === id}
+                        aria-label={h.name}
+                        title={h.name}
+                        onClick={() => void shoebox.change({ hue: id })}
+                      >
+                        <span className="sb-inkwell-dot" data-hue={id} aria-hidden="true" />
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
             </div>
           </ViewTransition>
 
-          {view === 'b' && (
+          {view === 'b' && !isPreview && (
             <ViewTransition name="panel">
               <LayersPanel />
             </ViewTransition>
@@ -239,6 +314,8 @@ export function Shoebox({ children }: { children?: ReactNode }) {
                 Start without a photo
               </button>
             </div>
+
+            <PostcardShelf disabled={working} />
           </div>
         )}
 
@@ -253,7 +330,7 @@ export function Shoebox({ children }: { children?: ReactNode }) {
       <footer className="sb-footer">
         <p className="sb-footer-brand">
           <PixelSprite name="logoBox" />
-          <span>shoebox</span>
+          <span>kiri</span>
         </p>
         <p className="sb-footer-meta">Your photo stays on this device.</p>
       </footer>

@@ -3,8 +3,8 @@ import { preload } from 'react-dom';
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: 'Shoebox — Turn a photo into a little paper world',
-  description: 'Drop a photo. We fold it into an interactive pixel-art keepsake box right on your device — no upload, no account.',
+  title: 'Kiri — Turn a photo into a little paper world',
+  description: 'Drop a photo. Kiri cuts and folds it into an interactive paper keepsake right on your device — no upload, no account.',
 };
 
 export const viewport: Viewport = {
