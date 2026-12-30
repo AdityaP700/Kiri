@@ -177,6 +177,10 @@
   color: #231612 !important;
   text-shadow: none !important;
 }
+.sb-hl-word.is-hl::selection {
+  background: transparent;
+  color: #231612;
+}
 .sb-hl-word.is-hl-accent .sb-accent-curve {
   opacity: 0;
 }
