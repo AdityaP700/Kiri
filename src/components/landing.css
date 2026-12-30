@@ -487,7 +487,7 @@
 /* ---- Transparent Floating Keepsake Stage (sits directly inside the full-page world) ---- */
 .sb-plate-wrap { width: 100%; margin: 0 auto; }
 .sb-plate {
-  position: relative; width: 100%; height: 328px;
+  position: relative; width: 100%; height: 344px;
   display: flex; flex-direction: column; align-items: center;
   border-radius: 18px; overflow: visible;
   border: 0; background: transparent; box-shadow: none;
@@ -644,7 +644,7 @@
 .frame {
   --scale: calc(100cqw / 1080);
   position: relative; container-type: inline-size; aspect-ratio: 1 / var(--ratio, 0.88);
-  width: min(92%, calc(252px / var(--ratio, 0.88))); max-height: 100%;
+  width: min(92%, calc(222px / var(--ratio, 0.88))); max-height: 100%;
 }
 .box { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: pan-y; user-select: none; border-radius: 6px; }
 /* Inline clickable ribbon editor positioned directly over the painted ribbon at the bottom of the canvas */
