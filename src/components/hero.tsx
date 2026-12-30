@@ -266,60 +266,62 @@ export function Shoebox({ children }: { children?: ReactNode }) {
           )}
         </div>
 
-        {/* State A Single Loud Action: Doubled-Outline Drop Bar + Two Quiet Fallbacks */}
+        {/* State A Single Loud Action: Doubled-Outline Drop Bar + Two Quiet Fallbacks + Postcard Shelf */}
         {view === 'a' && (
-          <div className="sb-drop-area">
-            <div
-              ref={dropBarScope}
-              id="dropzone"
-              role="button"
-              tabIndex={working ? -1 : 0}
-              aria-busy={working || undefined}
-              aria-disabled={working || undefined}
-              className={`sb-drop-bar ${over ? 'is-over' : ''}`}
-              aria-label={working ? 'Cutting your keepsake' : 'Drop your photo here or press Enter to choose a photo'}
-              onClick={e => { if (!(e.target as Element).closest('button, input')) choose(); }}
-              onKeyDown={e => { if (!working && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); choose(); } }}
-            >
-              <span className="sb-drop-bar-ico" aria-hidden="true">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-                  <polyline points="17 8 12 3 7 8" />
-                  <line x1="12" y1="3" x2="12" y2="15" />
-                </svg>
-              </span>
-              <span className="sb-drop-bar-label">
-                {working ? 'Cutting your keepsake\u2026' : over ? 'Let go anywhere' : 'Drop your photo here'}
-              </span>
-              <PencilMark />
-            </div>
-
-            <div className="sb-fallbacks">
-              <button
-                type="button"
-                className="sb-fallback-coarse"
-                onClick={() => cameraInput.current?.click()}
-                disabled={working}
+          <>
+            <div className="sb-drop-area">
+              <div
+                ref={dropBarScope}
+                id="dropzone"
+                role="button"
+                tabIndex={working ? -1 : 0}
+                aria-busy={working || undefined}
+                aria-disabled={working || undefined}
+                className={`sb-drop-bar ${over ? 'is-over' : ''}`}
+                aria-label={working ? 'Cutting your keepsake' : 'Drop your photo here or press Enter to choose a photo'}
+                onClick={e => { if (!(e.target as Element).closest('button, input')) choose(); }}
+                onKeyDown={e => { if (!working && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); choose(); } }}
               >
-                Use the camera
-              </button>
-              <span className="sb-fallback-fine">or paste it, or click to choose</span>
-              <span className="sb-fallback-sep" aria-hidden="true">&middot;</span>
-              <button type="button" className="sb-fallback-link" onClick={() => void shoebox.surpriseMe()} disabled={working}>
-                Surprise me
-              </button>
-              {boxPhase === 'open' && !working && (
-                <>
-                  <span className="sb-fallback-sep" aria-hidden="true">&middot;</span>
-                  <button type="button" className="sb-fallback-link" onClick={() => goToView('b')}>
-                    Customize &rarr;
-                  </button>
-                </>
-              )}
+                <span className="sb-drop-bar-ico" aria-hidden="true">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                    <polyline points="17 8 12 3 7 8" />
+                    <line x1="12" y1="3" x2="12" y2="15" />
+                  </svg>
+                </span>
+                <span className="sb-drop-bar-label">
+                  {working ? 'Cutting your keepsake\u2026' : over ? 'Let go anywhere' : 'Drop your photo here'}
+                </span>
+                <PencilMark />
+              </div>
+
+              <div className="sb-fallbacks">
+                <button
+                  type="button"
+                  className="sb-fallback-coarse"
+                  onClick={() => cameraInput.current?.click()}
+                  disabled={working}
+                >
+                  Use the camera
+                </button>
+                <span className="sb-fallback-fine">or paste it, or click to choose</span>
+                <span className="sb-fallback-sep" aria-hidden="true">&middot;</span>
+                <button type="button" className="sb-fallback-link" onClick={() => void shoebox.surpriseMe()} disabled={working}>
+                  Surprise me
+                </button>
+                {boxPhase === 'open' && !working && (
+                  <>
+                    <span className="sb-fallback-sep" aria-hidden="true">&middot;</span>
+                    <button type="button" className="sb-fallback-link" onClick={() => goToView('b')}>
+                      Customize &rarr;
+                    </button>
+                  </>
+                )}
+              </div>
             </div>
 
             <PostcardShelf disabled={working} />
-          </div>
+          </>
         )}
 
         {/* Hidden native file pickers (always mounted for keyboard, mobile & privacy tests) */}
@@ -336,20 +338,17 @@ export function Shoebox({ children }: { children?: ReactNode }) {
           <PixelSprite name="logoBox" />
           <span>kiri</span>
         </p>
-        <div className="sb-footer-maker">
-          <span className="sb-footer-credit">Built by Aditya.</span>
-          <a
-            href="https://x.com/AdityaPat_"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="sb-footer-x"
-          >
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-              <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
-            </svg>
-            <span>Follow on X</span>
-          </a>
-        </div>
+        <a
+          href="https://x.com/AdityaPat_"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="sb-footer-x"
+        >
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
+          </svg>
+          <span>Follow on X</span>
+        </a>
       </footer>
 
       <p className="unseen" role="status" data-testid="news">{news}</p>
