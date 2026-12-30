@@ -18,17 +18,6 @@ import { PixelSprite } from './winter-world/pixel-sprites';
 import { WinterScene } from './winter-world/winter-scene';
 import { WorldBackdrop } from './winter-world/world-backdrop';
 
-/** Pencil SVG hooked on the top-right corner of the drop bar at rotate(-6deg). */
-function PencilMark() {
-  return (
-    <svg className="sb-pencil" width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-      <path d="M16.8 3.6a2.1 2.1 0 0 1 3 3L8.2 18.2l-4.2 1.1 1.1-4.2L16.8 3.6Z" fill="#FFFBF4" stroke="#42251D" strokeWidth="1.8" strokeLinejoin="round" />
-      <path d="M14.6 5.8l3 3" stroke="#B94735" strokeWidth="1.8" strokeLinecap="round" />
-      <path d="M4 19.3l1.8-.5-1.3-1.3-.5 1.8Z" fill="#42251D" />
-    </svg>
-  );
-}
-
 // Muted editorial highlighter palette (calm, low-glow)
 const HL_COLORS = ['#F4B896', '#E8B4D4', '#B4C8EE', '#EDD194', '#B6D4BE'] as const;
 
@@ -348,7 +337,7 @@ export function Shoebox({ children }: { children?: ReactNode }) {
           )}
         </div>
 
-        {/* State A Single Loud Action: Doubled-Outline Drop Bar + Two Quiet Fallbacks + Postcard Shelf */}
+        {/* State A: Single Unified Command Drop Bar + Sleek Postcard Dock */}
         {view === 'a' && (
           <>
             <div className="sb-drop-area">
@@ -359,46 +348,54 @@ export function Shoebox({ children }: { children?: ReactNode }) {
                 tabIndex={working ? -1 : 0}
                 aria-busy={working || undefined}
                 aria-disabled={working || undefined}
-                className={`sb-drop-bar ${over ? 'is-over' : ''}`}
+                className={`sb-cmd-bar ${over ? 'is-over' : ''}`}
                 aria-label={working ? 'Cutting your keepsake' : 'Drop your photo here or press Enter to choose a photo'}
                 onClick={e => { if (!(e.target as Element).closest('button, input')) choose(); }}
                 onKeyDown={e => { if (!working && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); choose(); } }}
               >
-                <span className="sb-drop-bar-ico" aria-hidden="true">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-                    <polyline points="17 8 12 3 7 8" />
-                    <line x1="12" y1="3" x2="12" y2="15" />
-                  </svg>
+                <span className="sb-cmd-left">
+                  <span className="sb-cmd-ico" aria-hidden="true">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                      <polyline points="17 8 12 3 7 8" />
+                      <line x1="12" y1="3" x2="12" y2="15" />
+                    </svg>
+                  </span>
+                  <span className="sb-cmd-text">
+                    {working ? 'Cutting your keepsake\u2026' : over ? 'Let go anywhere' : 'Drop or paste your photo'}
+                  </span>
                 </span>
-                <span className="sb-drop-bar-label">
-                  {working ? 'Cutting your keepsake\u2026' : over ? 'Let go anywhere' : 'Drop your photo here'}
-                </span>
-                <PencilMark />
-              </div>
 
-              <div className="sb-fallbacks">
-                <button
-                  type="button"
-                  className="sb-fallback-coarse"
-                  onClick={() => cameraInput.current?.click()}
-                  disabled={working}
-                >
-                  Use the camera
-                </button>
-                <span className="sb-fallback-fine">or paste it, or click to choose</span>
-                <span className="sb-fallback-sep" aria-hidden="true">&middot;</span>
-                <button type="button" className="sb-fallback-link" onClick={() => void shoebox.surpriseMe()} disabled={working}>
-                  Surprise me
-                </button>
-                {boxPhase === 'open' && !working && (
-                  <>
-                    <span className="sb-fallback-sep" aria-hidden="true">&middot;</span>
-                    <button type="button" className="sb-fallback-link" onClick={() => goToView('b')}>
+                <span className="sb-cmd-actions">
+                  <button
+                    type="button"
+                    className="sb-cmd-ghost"
+                    onClick={() => void shoebox.surpriseMe()}
+                    disabled={working}
+                  >
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z" />
+                    </svg>
+                    <span>Surprise</span>
+                  </button>
+                  {boxPhase === 'open' && !working && (
+                    <button
+                      type="button"
+                      className="sb-cmd-ghost"
+                      onClick={() => goToView('b')}
+                    >
                       Customize &rarr;
                     </button>
-                  </>
-                )}
+                  )}
+                  <button
+                    type="button"
+                    className="sb-cmd-primary"
+                    onClick={choose}
+                    disabled={working}
+                  >
+                    Choose photo
+                  </button>
+                </span>
               </div>
             </div>
 
