@@ -309,10 +309,6 @@ export function Shoebox({ children }: { children?: ReactNode }) {
                   </button>
                 </>
               )}
-              <span className="sb-fallback-sep" aria-hidden="true">&middot;</span>
-              <button type="button" className="sb-fallback-link" onClick={() => shoebox.startWithoutPhoto()} disabled={working}>
-                Start without a photo
-              </button>
             </div>
 
             <PostcardShelf disabled={working} />
