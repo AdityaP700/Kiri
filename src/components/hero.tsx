@@ -10,6 +10,7 @@ import { PaperBox } from './paper-box';
 import { PlateRail } from './plate-rail';
 import { PostcardShelf } from './postcard-shelf';
 import { shoebox } from './shoebox';
+import { SponsorsRail } from './sponsors-rail';
 import { layoutOf, stateOf } from './store';
 import { usePhotoIn } from './use-photo-in';
 import { useShoebox } from './use-shoebox';
@@ -326,6 +327,7 @@ export function Shoebox({ children }: { children?: ReactNode }) {
 
         {over && <div className="sb-over-band" aria-hidden="true" />}
         <Flight from={from} hero={hero} />
+        {view === 'a' && <SponsorsRail />}
       </section>
 
       <footer className="sb-footer">
