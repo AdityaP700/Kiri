@@ -38,15 +38,10 @@ export function Nav({
               Night
             </button>
           </div>
-          {onCreateClick && ctaLabel ? (
+          {onCreateClick && ctaLabel && (
             <button type="button" className="sb-nav-cta" onClick={onCreateClick}>
               {ctaLabel} <span aria-hidden="true">&rarr;</span>
             </button>
-          ) : (
-            <span className="sb-nav-trust" aria-label="Runs locally on your device">
-              <span className="sb-trust-dot" aria-hidden="true" />
-              Stays on your device
-            </span>
           )}
         </div>
       </div>

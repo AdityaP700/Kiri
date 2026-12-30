@@ -14,7 +14,7 @@ export interface SponsorItem {
  */
 const SPONSORS: readonly SponsorItem[] = [];
 const TOTAL_SLOTS = 3;
-const ADVERTISE_HREF = 'https://github.com/AdityaP700/Kiri';
+const ADVERTISE_HREF = 'https://x.com/AdityaPat_';
 
 export function SponsorsRail() {
   const openCount = Math.max(0, TOTAL_SLOTS - SPONSORS.length);

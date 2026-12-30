@@ -113,10 +113,10 @@
 }
 
 /* ---- State A Headline (Fraunces 700, adaptive Day/Night legibility over full-bleed world) ---- */
-.sb-hero-head { text-align: center; max-width: 720px; margin: 0 auto; }
+.sb-hero-head { text-align: center; max-width: 780px; margin: 0 auto; }
 .sb-hero-head h1 {
   margin: 0; font-family: var(--font-serif); font-weight: 700;
-  font-size: clamp(36px, 4.1vw, 58px); line-height: 1.05; letter-spacing: -0.03em;
+  font-size: clamp(42px, 4.5vw, 64px); line-height: 1.04; letter-spacing: -0.03em;
   color: var(--ink-brown);
   transition: color 300ms ease;
 }
@@ -140,8 +140,8 @@
 }
 .sb-subhead {
   margin: 12px auto 0; max-width: 58ch;
-  font-size: clamp(15px, 1.25vw, 17px); line-height: 1.5;
-  color: var(--ink-brown); opacity: 0.84; font-weight: 500; letter-spacing: -0.005em;
+  font-size: clamp(16px, 1.35vw, 18px); line-height: 1.5;
+  color: var(--ink-brown); opacity: 0.86; font-weight: 500; letter-spacing: -0.005em;
   transition: color 300ms ease;
 }
 [data-sky="night"] .sb-subhead {
@@ -487,7 +487,7 @@
 /* ---- Transparent Floating Keepsake Stage (sits directly inside the full-page world) ---- */
 .sb-plate-wrap { width: 100%; margin: 0 auto; }
 .sb-plate {
-  position: relative; width: 100%; height: 344px;
+  position: relative; width: 100%; height: 392px;
   display: flex; flex-direction: column; align-items: center;
   border-radius: 18px; overflow: visible;
   border: 0; background: transparent; box-shadow: none;
@@ -585,12 +585,12 @@
 
 /* ---- Framed Paper-Diorama Mat inside Plate ---- */
 .sb-diorama-frame {
-  position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%);
-  z-index: 8; width: min(332px, 66vw); height: calc(100% - 20px);
-  padding: 12px 10px 8px;
+  position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%);
+  z-index: 8; width: min(392px, 72vw); height: calc(100% - 14px);
+  padding: 13px 11px 9px;
   background: var(--bg-diorama-mat);
   border: 2px solid var(--ink-brown);
-  border-radius: 14px;
+  border-radius: 16px;
   box-shadow: 0 5px 0 rgba(66, 37, 29, 0.2), inset 0 2px 0 rgba(255, 253, 248, 0.65);
   display: flex; flex-direction: column;
 }
@@ -644,7 +644,7 @@
 .frame {
   --scale: calc(100cqw / 1080);
   position: relative; container-type: inline-size; aspect-ratio: 1 / var(--ratio, 0.88);
-  width: min(92%, calc(222px / var(--ratio, 0.88))); max-height: 100%;
+  width: min(92%, calc(272px / var(--ratio, 0.88))); max-height: 100%;
 }
 .box { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: pan-y; user-select: none; border-radius: 6px; }
 /* Inline clickable ribbon editor positioned directly over the painted ribbon at the bottom of the canvas */
@@ -722,23 +722,23 @@
   background: var(--bg-ivory); color: var(--ink-brown); font: 700 13px var(--font-sans); cursor: pointer;
 }
 
-/* ---- Photo | Pixel Craft Side Dock beside the Keepsake Card ---- */
+/* ---- Photo | Pixel Craft Centered Pill directly below the Keepsake Card ---- */
 .sb-stage-mode-pill {
-  position: absolute; left: calc(100% + 12px); top: 14px; z-index: 12;
-  display: flex; flex-direction: column; align-items: stretch; gap: 3px; padding: 4px;
+  position: relative; flex: none; margin: 6px auto 0; z-index: 12;
+  display: inline-flex; align-items: center; gap: 3px; padding: 3px;
   background: rgba(255, 251, 244, 0.94);
-  border: 1.5px solid rgba(66, 37, 29, 0.26); border-radius: 12px;
-  box-shadow: 0 3px 0 rgba(66, 37, 29, 0.14);
+  border: 1.5px solid rgba(66, 37, 29, 0.22); border-radius: 999px;
+  box-shadow: 0 2px 0 rgba(66, 37, 29, 0.12);
 }
 [data-sky="night"] .sb-stage-mode-pill {
-  background: rgba(14, 28, 32, 0.88);
-  border-color: rgba(255, 248, 238, 0.24);
+  background: rgba(14, 28, 32, 0.86);
+  border-color: rgba(255, 248, 238, 0.22);
   box-shadow: 0 3px 10px rgba(0, 0, 0, 0.35);
 }
 .sb-mode-seg {
-  border: 0; border-radius: 8px; padding: 6px 11px; min-height: 28px;
+  border: 0; border-radius: 999px; padding: 5px 14px; min-height: 28px;
   background: transparent; color: var(--ink-muted); white-space: nowrap;
-  font: 600 11.5px var(--font-sans); cursor: pointer; text-align: left;
+  font: 600 12.5px var(--font-sans); cursor: pointer; text-align: center;
   transition: background-color 140ms ease, color 140ms ease;
 }
 .sb-mode-seg:hover { color: var(--ink-brown); }
@@ -751,7 +751,7 @@
 
 /* ---- Interactive Postage-Stamp Postcard Shelf (State A) ---- */
 .sb-stamp-shelf {
-  margin-top: 14px; width: 100%; max-width: 560px;
+  margin-top: 14px; width: 100%; max-width: 640px;
   display: flex; flex-direction: column; align-items: center; gap: 7px;
 }
 .sb-stamp-kicker {
@@ -760,14 +760,14 @@
   color: var(--ink-muted);
 }
 .sb-stamp-row {
-  display: flex; align-items: center; justify-content: center; gap: 8px;
+  display: flex; align-items: center; justify-content: center; gap: 10px;
   flex-wrap: nowrap; max-width: 100%;
 }
 .sb-stamp {
-  position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px;
-  padding: 4px 4px 5px; width: 84px; flex: 0 1 84px; min-width: 0;
+  position: relative; display: flex; flex-direction: column; align-items: center; gap: 5px;
+  padding: 5px 5px 6px; width: 96px; flex: 0 1 96px; min-width: 0;
   background: var(--bg-card); color: var(--ink-brown);
-  border: 1.5px dashed rgba(66, 37, 29, 0.34); border-radius: 6px;
+  border: 1.5px dashed rgba(66, 37, 29, 0.34); border-radius: 7px;
   box-shadow: 0 3px 0 rgba(66, 37, 29, 0.14), 0 6px 14px rgba(66, 37, 29, 0.07);
   cursor: pointer; font-family: inherit;
   transition: transform 220ms var(--spring-lid), border-color 160ms ease, box-shadow 200ms ease;
@@ -792,7 +792,7 @@
 }
 .sb-stamp:disabled { opacity: 0.5; cursor: default; }
 .sb-stamp-photo {
-  position: relative; width: 100%; height: 46px; border-radius: 3px; overflow: hidden;
+  position: relative; width: 100%; height: 54px; border-radius: 4px; overflow: hidden;
   background: var(--bg-parchment); display: flex; align-items: center; justify-content: center;
 }
 .sb-stamp-photo img {
@@ -813,16 +813,16 @@
   white-space: nowrap;
 }
 
-/* ---- State A Drop Bar (560x56, doubled outline, pencil SVG, ONLY loud/filled control) ---- */
+/* ---- State A Drop Bar (600x62, doubled outline, pencil SVG, ONLY loud/filled control) ---- */
 .sb-drop-area {
-  width: 100%; max-width: 560px; margin: 24px auto 0;
+  width: 100%; max-width: 600px; margin: 18px auto 0;
   display: flex; flex-direction: column; align-items: center;
 }
 .sb-drop-bar {
-  position: relative; width: 100%; height: 56px; padding: 0 24px;
-  display: flex; align-items: center; justify-content: center; gap: 10px;
+  position: relative; width: 100%; height: 62px; padding: 0 26px;
+  display: flex; align-items: center; justify-content: center; gap: 11px;
   background: var(--bg-card); color: var(--ink-brown);
-  border: 2px solid var(--ink-brown); border-radius: 12px;
+  border: 2px solid var(--ink-brown); border-radius: 13px;
   box-shadow: 0 3px 0 rgba(66, 37, 29, 0.22);
   cursor: pointer; user-select: none;
   transition: transform 200ms var(--spring-lid), box-shadow 200ms var(--spring-lid), background-color 160ms ease;
@@ -965,24 +965,43 @@
   .sb-sponsors { display: none; }
 }
 
-/* ---- Single-Line Footer (40px high, hairline above) ---- */
+/* ---- Clean Maker Footer (50px high, hairline above) ---- */
 .sb-footer {
   position: relative; z-index: 10;
-  flex: none; width: 100%; max-width: 1440px; height: 40px; margin: 0 auto; padding: 0 48px;
+  flex: none; width: 100%; max-width: 1440px; min-height: 50px; margin: 0 auto; padding: 8px 48px;
   border-top: 1px solid rgba(66, 37, 29, 0.12);
-  background: rgba(255, 248, 238, 0.62);
-  display: flex; align-items: center; justify-content: space-between; gap: 12px;
-  font-size: 12.5px; color: var(--ink-brown);
+  background: rgba(255, 248, 238, 0.72);
+  display: flex; align-items: center; justify-content: space-between; gap: 14px;
+  font-size: 13px; color: var(--ink-brown);
 }
 [data-sky="night"] .sb-footer {
-  background: rgba(10, 22, 26, 0.68);
+  background: rgba(10, 22, 26, 0.76);
   border-top-color: rgba(255, 248, 238, 0.14);
-  color: rgba(255, 248, 238, 0.84);
+  color: rgba(255, 248, 238, 0.88);
 }
 [data-sky="night"] .sb-footer-brand { color: #FFF8EE; }
-.sb-footer-brand { display: inline-flex; align-items: center; gap: 7px; margin: 0; color: var(--ink-brown); font-family: var(--font-serif); font-weight: 700; }
+.sb-footer-brand { display: inline-flex; align-items: center; gap: 7px; margin: 0; color: var(--ink-brown); font-family: var(--font-serif); font-weight: 700; font-size: 14px; }
 .sb-footer-brand .px-svg { width: 18px; height: 16px; }
-.sb-footer-meta { margin: 0; }
+.sb-footer-maker { display: inline-flex; align-items: center; gap: 12px; }
+.sb-footer-credit { font-weight: 500; opacity: 0.9; }
+.sb-footer-x {
+  display: inline-flex; align-items: center; gap: 6px; padding: 5px 13px; min-height: 30px;
+  border-radius: 999px; text-decoration: none; font: 600 12.5px var(--font-sans);
+  background: rgba(255, 251, 244, 0.92); color: var(--ink-brown);
+  border: 1px solid rgba(66, 37, 29, 0.22);
+  box-shadow: 0 1px 0 rgba(66, 37, 29, 0.10);
+  transition: transform 140ms ease, background-color 140ms ease, color 140ms ease, border-color 140ms ease;
+}
+.sb-footer-x:hover {
+  transform: translateY(-1px); background: var(--ink-brown); color: var(--bg-ivory); border-color: var(--ink-brown);
+}
+[data-sky="night"] .sb-footer-x {
+  background: rgba(18, 34, 38, 0.86); color: #FFF8EE;
+  border-color: rgba(255, 248, 238, 0.22);
+}
+[data-sky="night"] .sb-footer-x:hover {
+  background: #FFF8EE; color: #142226; border-color: #FFF8EE;
+}
 
 /* ---- 8-Second Decorative Keyframes ---- */
 @keyframes sb-snow-fall {
@@ -1039,13 +1058,9 @@
 /* ---- Responsive Mobile (360px – 768px) ---- */
 @media (max-width: 768px) {
   .sb-nav { padding: 0 16px; height: 54px; }
-  .sb-nav-trust { display: none; }
   .sb-accent-curve { bottom: -4px; height: 8px; }
-  .sb-stage-mode-pill {
-    left: auto; right: 0; top: -34px; flex-direction: row;
-    border-radius: 999px; padding: 2px; gap: 2px;
-  }
-  .sb-mode-seg { border-radius: 999px; padding: 3px 9px; font-size: 11px; min-height: 22px; }
+  .sb-stage-mode-pill { margin-top: 5px; padding: 2px; gap: 2px; }
+  .sb-mode-seg { padding: 4px 11px; font-size: 11.5px; min-height: 24px; }
   .sb-stamp-shelf { margin-top: 12px; }
   .sb-stamp-row {
     flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; width: 100%;
@@ -1056,7 +1071,7 @@
   .sb-stage-shell { padding: 8px 16px 16px; justify-content: flex-start; }
   .sb-hero-head h1 { font-size: clamp(28px, 8.2vw, 34px); line-height: 1.08; }
   .sb-subhead { font-size: 14.5px; line-height: 22px; }
-  .sb-workspace { margin-top: 38px; }
+  .sb-workspace { margin-top: 14px; }
   [data-view="b"] .sb-workspace { grid-template-columns: 1fr; gap: 16px; }
   [data-view="b"] .sb-plate { height: 320px; }
   [data-view="b"] .sb-diorama-frame { width: min(296px, 84%); height: calc(100% - 18px); }
