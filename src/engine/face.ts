@@ -38,13 +38,13 @@ async function createDetector(): Promise<FaceDetector | null> {
       return await MPFaceDetector.createFromOptions(fileset, {
         baseOptions: { modelAssetPath: SHORT_RANGE_MODEL, delegate: 'GPU' },
         runningMode: 'IMAGE',
-        minDetectionConfidence: 0.45,
+        minDetectionConfidence: 0.68,
       });
     } catch {
       return await MPFaceDetector.createFromOptions(fileset, {
         baseOptions: { modelAssetPath: SHORT_RANGE_MODEL, delegate: 'CPU' },
         runningMode: 'IMAGE',
-        minDetectionConfidence: 0.45,
+        minDetectionConfidence: 0.68,
       });
     }
   } catch {
@@ -175,15 +175,6 @@ export function conditionHumanDepth(
   const useMask = !!personMask && (maskCoverage >= 0.03 || faces.length > 0) && maskCoverage >= 0.015;
   if (!useMask && faces.length === 0) return depth;
 
-  // Build normalized head-and-shoulders protection ellipses around every detected face.
-  const ellipses = faces.map(f => {
-    const cx = (f.x + f.w * 0.5) / photoW;
-    const cy = (f.y + f.h * 0.38) / photoH; // shifted slightly up to include forehead & hair
-    const rx = Math.max(0.04, (f.w * 0.85) / photoW);
-    const ry = Math.max(0.05, (f.h * 0.92) / photoH);
-    return { cx, cy, rx, ry };
-  });
-
   // Normalize original depth range to 0..1 for clean band remapping.
   let dMin = Infinity, dMax = -Infinity;
   for (let i = 0; i < n; i++) {
@@ -191,6 +182,28 @@ export function conditionHumanDepth(
     if (d[i] > dMax) dMax = d[i];
   }
   const dSpan = Math.max(1e-5, dMax - dMin);
+
+  // Measure each detected face's median depth so face protection ONLY flattens foreground face pixels
+  // and NEVER stamps an artificial oval cutout over background pixels or slices tall ears/hats.
+  const ellipses = faces.map(f => {
+    const cx = (f.x + f.w * 0.5) / photoW;
+    const cy = (f.y + f.h * 0.44) / photoH;
+    const rx = Math.max(0.04, (f.w * 0.65) / photoW);
+    const ry = Math.max(0.05, (f.h * 0.72) / photoH);
+    const samples: number[] = [];
+    const x0 = Math.max(0, Math.floor((f.x / photoW) * w));
+    const x1 = Math.min(w - 1, Math.ceil(((f.x + f.w) / photoW) * w));
+    const y0 = Math.max(0, Math.floor((f.y / photoH) * h));
+    const y1 = Math.min(h - 1, Math.ceil(((f.y + f.h) / photoH) * h));
+    for (let yy = y0; yy <= y1; yy++) {
+      for (let xx = x0; xx <= x1; xx++) {
+        samples.push((d[yy * w + xx] - dMin) / dSpan);
+      }
+    }
+    samples.sort((a, b) => a - b);
+    const median = samples.length ? samples[Math.floor(samples.length * 0.55)] : 0.7;
+    return { cx, cy, rx, ry, median };
+  });
 
   const out = new Float32Array(n);
   for (let y = 0; y < h; y++) {
@@ -202,11 +215,12 @@ export function conditionHumanDepth(
 
       let p = useMask && personMask ? sampleBilinear(personMask.mask, personMask.w, personMask.h, u, v) : 0;
 
-      // Union with face protection ellipse so noses/eyes/glasses can NEVER split across layers.
+      // Depth-gated face protection: flattens nose/cheeks/glasses on the foreground subject
+      // without ever carving a synthetic oval circle into the background.
       for (const e of ellipses) {
         const dist = Math.hypot((u - e.cx) / e.rx, (v - e.cy) / e.ry);
-        if (dist < 1.15) {
-          const wFace = dist <= 0.82 ? 1 : Math.max(0, 1 - (dist - 0.82) / 0.33);
+        if (dist < 1.05 && origNorm >= e.median - 0.24) {
+          const wFace = dist <= 0.78 ? 1 : Math.max(0, 1 - (dist - 0.78) / 0.27);
           if (wFace > p) p = wFace;
         }
       }
