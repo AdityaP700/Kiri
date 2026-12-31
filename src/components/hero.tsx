@@ -1,7 +1,7 @@
 'use client';
 import { startTransition, useCallback, useEffect, useRef, useState, ViewTransition, type ReactNode } from 'react';
 import { useAnimate } from 'motion/react-mini';
-import { composeCollage, isPolaroidPreset, looks, prefetchHelper, type HueId } from '@/engine';
+import { COLLAGE_TEMPLATES, composeCollage, isPolaroidPreset, looks, prefetchHelper, type CollageTemplateId, type HueId } from '@/engine';
 import { Flight } from './flight';
 import { LayersPanel } from './layers-panel';
 import { Nav } from './nav';
@@ -128,6 +128,8 @@ export function Shoebox({ children }: { children?: ReactNode }) {
   const [from, setFrom] = useState<DOMRect | null>(null);
   const [previewGift, setPreviewGift] = useState(false);
   const [quickSaveOpen, setQuickSaveOpen] = useState(false);
+  const [collageOpen, setCollageOpen] = useState(false);
+  const collageTemplateRef = useRef<CollageTemplateId>('grid');
   const [skyMode, setSkyMode] = useState<'day' | 'night'>('day');
   const [hlIdx, setHlIdx] = useState(0);
   const isPreview = view === 'b' && previewGift;
@@ -215,8 +217,10 @@ export function Shoebox({ children }: { children?: ReactNode }) {
     fileInput.current?.click();
   }, [working]);
 
-  const chooseCollage = useCallback(() => {
+  const pickCollageTemplate = useCallback((template: CollageTemplateId) => {
     if (working) return;
+    collageTemplateRef.current = template;
+    setCollageOpen(false);
     collageInput.current?.click();
   }, [working]);
 
@@ -225,13 +229,14 @@ export function Shoebox({ children }: { children?: ReactNode }) {
 
   const takeFile = (e: React.ChangeEvent<HTMLInputElement>) => {
     const list = e.target.files ? Array.from(e.target.files) : [];
+    const fromCollage = e.target === collageInput.current;
     e.target.value = '';
     if (!list.length) return;
     if (list.length === 1) {
       give(list[0]);
       return;
     }
-    void composeCollage(list.slice(0, 4)).then(
+    void composeCollage(list.slice(0, 4), fromCollage ? collageTemplateRef.current : undefined).then(
       blob => give(blob),
       () => give(list[0]),
     );
@@ -379,18 +384,37 @@ export function Shoebox({ children }: { children?: ReactNode }) {
                 onClick={e => { if (!(e.target as Element).closest('button, input')) choose(); }}
                 onKeyDown={e => { if (!working && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); choose(); } }}
               >
-                <span className="sb-cmd-left">
-                  <span className="sb-cmd-ico" aria-hidden="true">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
-                      <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-                      <polyline points="17 8 12 3 7 8" />
-                      <line x1="12" y1="3" x2="12" y2="15" />
-                    </svg>
+                <div className="sb-cmd-top">
+                  <span className="sb-cmd-left">
+                    <span className="sb-cmd-ico" aria-hidden="true">
+                      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                        <polyline points="17 8 12 3 7 8" />
+                        <line x1="12" y1="3" x2="12" y2="15" />
+                      </svg>
+                    </span>
+                    <span className="sb-cmd-text">
+                      {working ? 'Cutting your keepsake\u2026' : over ? 'Let go anywhere' : 'Add a photo'}
+                    </span>
                   </span>
-                  <span className="sb-cmd-text">
-                    {working ? 'Cutting your keepsake\u2026' : over ? 'Let go anywhere' : 'Drop or click to add a photo'}
-                  </span>
-                </span>
+                  {!working && (
+                    <button
+                      type="button"
+                      className={`sb-cmd-ghost sb-cmd-collage ${collageOpen ? 'is-active' : ''}`}
+                      aria-expanded={collageOpen}
+                      title="Choose a 2, 3, or 4 photo collage layout"
+                      onClick={() => { setQuickSaveOpen(false); setCollageOpen(v => !v); }}
+                    >
+                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                        <rect x="3" y="3" width="8" height="8" rx="1.5" />
+                        <rect x="13" y="3" width="8" height="8" rx="1.5" />
+                        <rect x="3" y="13" width="8" height="8" rx="1.5" />
+                        <rect x="13" y="13" width="8" height="8" rx="1.5" />
+                      </svg>
+                      <span>Collage</span>
+                    </button>
+                  )}
+                </div>
 
                 <span className="sb-cmd-actions">
                   <button
@@ -413,25 +437,9 @@ export function Shoebox({ children }: { children?: ReactNode }) {
                   {!working && (
                     <button
                       type="button"
-                      className="sb-cmd-ghost"
-                      title="Pick 2 to 4 photos to fold into a collage"
-                      onClick={chooseCollage}
-                    >
-                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                        <rect x="3" y="3" width="8" height="8" rx="1.5" />
-                        <rect x="13" y="3" width="8" height="8" rx="1.5" />
-                        <rect x="3" y="13" width="8" height="8" rx="1.5" />
-                        <rect x="13" y="13" width="8" height="8" rx="1.5" />
-                      </svg>
-                      <span>Collage</span>
-                    </button>
-                  )}
-                  {!working && (
-                    <button
-                      type="button"
                       className={`sb-cmd-ghost sb-cmd-dl ${quickSaveOpen || clip.recording ? 'is-active' : ''}`}
                       aria-expanded={quickSaveOpen || clip.recording}
-                      onClick={() => setQuickSaveOpen(v => !v)}
+                      onClick={() => { setCollageOpen(false); setQuickSaveOpen(v => !v); }}
                     >
                       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                         <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
@@ -452,6 +460,47 @@ export function Shoebox({ children }: { children?: ReactNode }) {
                   )}
                 </span>
               </div>
+
+              {/* 3-Template Visual Collage Picker (inline, zero modal clutter) */}
+              {collageOpen && !working && (
+                <div className="sb-collage-picker" role="region" aria-label="Choose collage layout">
+                  {COLLAGE_TEMPLATES.map(tpl => (
+                    <button
+                      key={tpl.id}
+                      type="button"
+                      className="sb-collage-tpl"
+                      data-testid={`collage-${tpl.id}`}
+                      onClick={() => pickCollageTemplate(tpl.id)}
+                    >
+                      <svg width="26" height="22" viewBox="0 0 26 22" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
+                        {tpl.id === 'duo' && (
+                          <>
+                            <rect x="1.5" y="1.5" width="10.5" height="19" rx="2" />
+                            <rect x="14" y="1.5" width="10.5" height="19" rx="2" />
+                          </>
+                        )}
+                        {tpl.id === 'trio' && (
+                          <>
+                            <rect x="1.5" y="1.5" width="12.5" height="19" rx="2" />
+                            <rect x="16" y="1.5" width="8.5" height="8.5" rx="2" />
+                            <rect x="16" y="12" width="8.5" height="8.5" rx="2" />
+                          </>
+                        )}
+                        {tpl.id === 'grid' && (
+                          <>
+                            <rect x="1.5" y="1.5" width="10.5" height="8.5" rx="2" />
+                            <rect x="14" y="1.5" width="10.5" height="8.5" rx="2" />
+                            <rect x="1.5" y="12" width="10.5" height="8.5" rx="2" />
+                            <rect x="14" y="12" width="10.5" height="8.5" rx="2" />
+                          </>
+                        )}
+                      </svg>
+                      <span className="sb-collage-tpl-name">{tpl.name}</span>
+                      <span className="sb-collage-tpl-hint">{tpl.hint}</span>
+                    </button>
+                  ))}
+                </div>
+              )}
 
               {/* Inline post-upload status highlight (not a pop-up): change photo, download, or customize */}
               {photo === 'mine' && !working && (
