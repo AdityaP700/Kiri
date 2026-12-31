@@ -13,7 +13,7 @@ export const viewport: Viewport = {
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
-  for (const file of ['fraunces-700', 'fraunces-700-italic', 'dm-sans-400']) {
+  for (const file of ['fraunces-700', 'fraunces-700-italic', 'dm-sans-400', 'dm-sans-500', 'dm-sans-700']) {
     preload(`/fonts/${file}.woff2`, { as: 'font', type: 'font/woff2', crossOrigin: 'anonymous' });
   }
   return (
