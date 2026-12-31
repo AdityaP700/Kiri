@@ -1,6 +1,6 @@
 import {
-  engine, EngineError, isPolaroidPreset, looks, pixelizeScene,
-  type DecorationId, type Design, type Engine, type PixelPresetId, type SampleId, type Scene,
+  engine, EngineError, isPolaroidPreset, looks, MUSIC_TRACKS, pixelizeScene,
+  type DecorationId, type Design, type Engine, type MusicTrackId, type PixelPresetId, type PlayableMusicId, type SampleId, type Scene,
 } from '@/engine';
 import type { ProblemKind } from '@/content/words';
 import { Pull } from './pull';
@@ -73,7 +73,7 @@ function triggerDownload(url: string, filename: string): void {
 }
 
 export interface ShoeboxTools {
-  engine: Pick<Engine, 'cutPhoto' | 'cutSample' | 'recut' | 'blank' | 'helperReady' | 'size'> & Partial<Pick<Engine, 'record' | 'picture' | 'canRecord'>>;
+  engine: Pick<Engine, 'cutPhoto' | 'cutSample' | 'recut' | 'blank' | 'helperReady' | 'size'> & Partial<Pick<Engine, 'record' | 'gif' | 'picture' | 'canRecord'>>;
   pixelize?: (scene: Scene, design: Design, preset: PixelPresetId) => Promise<Scene>;
   thumb?: (file: Blob) => Promise<string | null>;
   /** Milliseconds for the scissors to reach the end of the line. */
@@ -101,6 +101,8 @@ export function createShoebox({ engine, pixelize, thumb = thumbOf, finish = 400 
     booting: true, box: 'shut', photo: 'sample', ratio: engine.size(1.3).height / 1080, sheets: 1,
     job: null, problem: null, opened: false, over: false, helper: false, thumb: null, flying: null,
     clip: EMPTY_CLIP,
+    music: 'starlight',
+    musicPlaying: false,
     news: '',
   });
   const pull = new Pull();
@@ -116,6 +118,34 @@ export function createShoebox({ engine, pixelize, thumb = thumbOf, finish = 400 
 
   let scene: Scene | null = null, begun = false, turn = 0, cuts = 0;
   let last: Blob | null = null, working: AbortController | null = null, clipJob: AbortController | null = null;
+  let audioEl: HTMLAudioElement | null = null;
+
+  function stopPreviewAudio(): void {
+    if (audioEl) {
+      audioEl.pause();
+      audioEl.currentTime = 0;
+    }
+    if (store.get().musicPlaying) store.send({ do: 'musicPlaying', playing: false });
+  }
+
+  function startPreviewAudio(id: PlayableMusicId): void {
+    if (typeof Audio === 'undefined') return;
+    const url = MUSIC_TRACKS[id].url;
+    if (!audioEl) {
+      audioEl = new Audio(url);
+      audioEl.loop = true;
+      audioEl.volume = 0.65;
+      audioEl.addEventListener('ended', () => store.send({ do: 'musicPlaying', playing: false }));
+    } else if (!audioEl.src.endsWith(url)) {
+      audioEl.pause();
+      audioEl.src = url;
+      audioEl.currentTime = 0;
+    }
+    store.send({ do: 'musicPlaying', playing: true });
+    void audioEl.play().catch(() => {
+      store.send({ do: 'musicPlaying', playing: false });
+    });
+  }
 
   const ratioOf = (s: Scene) => { const { width, height } = engine.size(s.aspect); return height / width; };
   const swap = (fresh: Scene) => { const old = scene; scene = fresh; old?.dispose(); };
@@ -237,12 +267,14 @@ export function createShoebox({ engine, pixelize, thumb = thumbOf, finish = 400 
 
     /** Switch between State A (landing) and State B (editor). Never unmounts the world. */
     setView(view: 'a' | 'b'): void {
+      if (view === 'a') stopPreviewAudio();
       store.send({ do: 'view', view });
       box.wake();
     },
 
     /** Return cleanly to State A with the box shut and a real postcard ready so opening never looks empty. */
     startOver(): void {
+      stopPreviewAudio();
       const wasEmptyOrMine = store.get().photo === 'mine' || store.get().illustrated;
       turn++;
       working?.abort();
@@ -514,20 +546,46 @@ export function createShoebox({ engine, pixelize, thumb = thumbOf, finish = 400 
       box.wake();
     },
 
-    /** Record the 8-second looping MP4/WebM clip locally via engine.record() and download immediately. */
+    /** Choose the warm celebration soundtrack for MP4 export and optional live preview. */
+    setMusic(music: MusicTrackId, preview = false): void {
+      store.send({ do: 'music', music });
+      if (music === 'none') {
+        stopPreviewAudio();
+        store.send({ do: 'news', news: 'Music off for video export.' });
+        return;
+      }
+      if (preview || store.get().musicPlaying) startPreviewAudio(music);
+      store.send({ do: 'news', news: `Selected ${MUSIC_TRACKS[music].name} soundtrack.` });
+    },
+
+    /** Toggle live audio preview while customizing (muted by default). */
+    toggleMusicPreview(): void {
+      const { music, musicPlaying } = store.get();
+      if (musicPlaying) {
+        stopPreviewAudio();
+        return;
+      }
+      const target: PlayableMusicId = music === 'none' ? 'starlight' : music;
+      if (music === 'none') store.send({ do: 'music', music: target });
+      startPreviewAudio(target);
+    },
+
+    /** Record the 8-second looping MP4/WebM clip (with selected warm music & beat wobble) and download immediately. */
     async recordClip(): Promise<void> {
       if (!engine.record || !scene) return;
+      stopPreviewAudio();
       clipJob?.abort();
       const job = clipJob = new AbortController();
-      store.send({ do: 'clipStart' });
+      store.send({ do: 'clipStart', kind: 'mp4' });
       try {
+        const music = store.get().music;
         const file = await engine.record(scene, store.get().design, part => {
           if (!job.signal.aborted) store.send({ do: 'clipProgress', part });
-        }, job.signal);
+        }, job.signal, { music });
         if (job.signal.aborted) return;
         const filename = file.name.replace(/^shoebox/i, 'kiri');
         const url = URL.createObjectURL(file);
-        store.send({ do: 'clipReady', url, filename, mime: file.type });
+        store.send({ do: 'clipReady', url, filename, mime: file.type, kind: 'mp4' });
         triggerDownload(url, filename);
         store.send({ do: 'news', news: `Saved ${filename}.` });
       } catch (e) {
@@ -535,6 +593,34 @@ export function createShoebox({ engine, pixelize, thumb = thumbOf, finish = 400 
         const code = e instanceof EngineError ? e.code : 'recording';
         store.send({ do: 'clipError', problem: code === 'cancelled' ? 'recording' : code });
         store.send({ do: 'news', news: 'Recording stopped. Keep this tab open while recording.' });
+      } finally {
+        if (clipJob === job) clipJob = null;
+      }
+    },
+
+    /** Record a 4.5-second 480px looping animated GIF via gifenc and download immediately. */
+    async recordGif(): Promise<void> {
+      if (!engine.gif || !scene) return;
+      stopPreviewAudio();
+      clipJob?.abort();
+      const job = clipJob = new AbortController();
+      store.send({ do: 'clipStart', kind: 'gif' });
+      try {
+        const music = store.get().music;
+        const file = await engine.gif(scene, store.get().design, part => {
+          if (!job.signal.aborted) store.send({ do: 'clipProgress', part });
+        }, job.signal, { music });
+        if (job.signal.aborted) return;
+        const filename = file.name.replace(/^shoebox/i, 'kiri');
+        const url = URL.createObjectURL(file);
+        store.send({ do: 'clipReady', url, filename, mime: file.type, kind: 'gif' });
+        triggerDownload(url, filename);
+        store.send({ do: 'news', news: `Saved ${filename}.` });
+      } catch (e) {
+        if (job.signal.aborted) return;
+        const code = e instanceof EngineError ? e.code : 'recording';
+        store.send({ do: 'clipError', problem: code === 'cancelled' ? 'recording' : code });
+        store.send({ do: 'news', news: 'GIF export stopped. Keep this tab open while folding.' });
       } finally {
         if (clipJob === job) clipJob = null;
       }

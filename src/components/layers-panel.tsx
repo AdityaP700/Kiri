@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react';
 import { useAnimate } from 'motion/react-mini';
 import {
-  engine, isPolaroidPreset, looks, PIXEL_PRESETS, PIXEL_PRESET_LIST, POLAROID_PRESETS, POLAROID_PRESET_LIST,
+  engine, isPolaroidPreset, looks, MUSIC_TRACKS, MUSIC_TRACK_LIST, PIXEL_PRESETS, PIXEL_PRESET_LIST, POLAROID_PRESETS, POLAROID_PRESET_LIST,
   type DecorationId, type Design, type EdgeId, type FoldId, type PaperId, type PixelArtPresetId, type PixelPresetId,
 } from '@/engine';
 import { shoebox } from './shoebox';
@@ -82,6 +82,8 @@ export function LayersPanel() {
   const effects = useShoebox(s => s.effects);
   const pixelPreset = useShoebox(s => s.pixelPreset);
   const clip = useShoebox(s => s.clip);
+  const music = useShoebox(s => s.music);
+  const musicPlaying = useShoebox(s => s.musicPlaying);
   const canUndo = useShoebox(s => s.history.length > 0);
   const sheets = useShoebox(s => s.sheets);
 
@@ -390,10 +392,52 @@ export function LayersPanel() {
 
       {/* Studio Footer */}
       <div className="sb-panel-foot">
+        {/* Warm Celebration Soundtrack Selector (live preview muted by default) */}
+        <div className="sb-music-bar" aria-label="Video music">
+          <div className="sb-music-head">
+            <span className="sb-music-label">
+              {music === 'none' ? 'Video music · Silent' : `Video music · ${MUSIC_TRACKS[music].mood}`}
+            </span>
+            <button
+              type="button"
+              className="sb-music-play"
+              data-testid="music-preview"
+              aria-pressed={musicPlaying}
+              onClick={() => shoebox.toggleMusicPreview()}
+            >
+              {musicPlaying ? 'Pause' : 'Preview'}
+            </button>
+          </div>
+          <div className="sb-music-pills" role="group" aria-label="Celebration soundtracks">
+            <button
+              type="button"
+              className="sb-music-pill"
+              data-testid="music-none"
+              aria-pressed={music === 'none'}
+              onClick={() => shoebox.setMusic('none')}
+            >
+              Silent
+            </button>
+            {MUSIC_TRACK_LIST.map(t => (
+              <button
+                key={t.id}
+                type="button"
+                className="sb-music-pill"
+                data-testid={`music-${t.id}`}
+                aria-pressed={music === t.id}
+                title={`${t.name} (${t.mood})`}
+                onClick={() => shoebox.setMusic(t.id, true)}
+              >
+                {t.name}
+              </button>
+            ))}
+          </div>
+        </div>
+
         {clip.recording ? (
           <div className="sb-clip-working" data-testid="clip-progress">
             <div className="sb-clip-working-top">
-              <span>Folding clip… {Math.round(clip.part * 100)}%</span>
+              <span>{clip.kind === 'gif' ? 'Folding GIF…' : 'Folding clip…'} {Math.round(clip.part * 100)}%</span>
               <button type="button" className="sb-clip-stop" onClick={() => shoebox.stopClip()}>Stop</button>
             </div>
             <div className="sb-bar-track" role="progressbar" aria-valuenow={Math.round(clip.part * 100)} aria-valuemin={0} aria-valuemax={100}>
@@ -407,19 +451,30 @@ export function LayersPanel() {
             data-testid="send"
             onClick={() => void (canRecord ? shoebox.recordClip() : shoebox.savePicture())}
           >
-            {clip.url ? 'Record again (8s clip)' : 'Record 8s keepsake'}
+            {clip.url && clip.kind === 'mp4' ? 'Record again (8s MP4)' : 'Record 8s keepsake'}
           </button>
         )}
 
-        {clip.url ? (
-          <a href={clip.url} download={clip.filename.replace(/^shoebox/i, 'kiri')} className="sb-btn-still" data-testid="clip-save">
-            Download clip again ({clip.filename.replace(/^shoebox/i, 'kiri')})
-          </a>
-        ) : (
-          <button type="button" className="sb-btn-still" data-testid="clip-save" onClick={() => void shoebox.savePicture()}>
-            Download image
+        <div className="sb-export-row">
+          <button
+            type="button"
+            className="sb-btn-still"
+            data-testid="gif-save"
+            disabled={clip.recording}
+            onClick={() => void shoebox.recordGif()}
+          >
+            Save 4.5s GIF
           </button>
-        )}
+          {clip.url ? (
+            <a href={clip.url} download={clip.filename.replace(/^shoebox/i, 'kiri')} className="sb-btn-still" data-testid="clip-save">
+              Download again
+            </a>
+          ) : (
+            <button type="button" className="sb-btn-still" data-testid="clip-save" onClick={() => void shoebox.savePicture()}>
+              Save image
+            </button>
+          )}
+        </div>
         {clip.problem && (
           <p className="sb-share-hint" role="alert">
             Recording interrupted. Keep this tab open and try again.

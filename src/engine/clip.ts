@@ -1,17 +1,33 @@
 import { draw, size, type Stack } from './draw';
 import { clamp, smooth } from './folds';
-import { mp4, type Track } from './mp4';
+import { mp4, type AudioTrack, type Track } from './mp4';
+import { loadMusicTrack, type LoadedMusic } from './music';
 import { blankCanvas, free, pen } from './photo';
 import { cancelled } from './signal';
 import { EngineError, LOOP, type Design, type RecordOptions, type View } from './types';
 
-// The clip: opens, looks around, folds shut, so it loops without a jump.
+// The clip: opens, looks around (with optional subtle beat-synced wobble), folds shut, so it loops without a jump.
 
-export function clip(second: number): View {
+export function clip(second: number, bpm = 0): View {
   const t = (second % LOOP + LOOP) % LOOP;
   const open = t < 4 ? clamp((t - .25) / 1.9) : 1 - clamp((t - 6.5) / 1.35);
-  const look = smooth(clamp((t - 1.4) / .8) * clamp((7.2 - t) / .8)), a = (t - 1.4) / 5.4 * Math.PI * 2;
-  return { open, x: look && look * Math.sin(a) * .95, y: look && look * Math.sin(a * 2) * .35, t, ground: true };
+  const look = smooth(clamp((t - 1.4) / .8) * clamp((7.2 - t) / .8));
+  const a = (t - 1.4) / 5.4 * Math.PI * 2;
+  let wx = 0, wy = 0;
+  if (bpm > 0 && look > 0) {
+    // Integer beats per 8s loop ensures exact periodicity: clip(0, bpm) === clip(8, bpm).
+    const beats = Math.max(4, Math.round((bpm * LOOP) / 60));
+    const phase = (t / LOOP) * beats * Math.PI * 2;
+    wx = Math.sin(phase * 0.5) * 0.085;
+    wy = Math.sin(phase) * 0.07;
+  }
+  return {
+    open,
+    x: look ? look * (Math.sin(a) * .92 + wx) : 0,
+    y: look ? look * (Math.sin(a * 2) * .32 + wy) : 0,
+    t,
+    ground: true,
+  };
 }
 
 const FPS = 30, RATE = 6e6;
@@ -30,7 +46,14 @@ export function canRecord(): 'mp4' | 'webm' | null {
   return canEncode() ? 'mp4' : null;
 }
 
-interface Film { canvas: HTMLCanvasElement; frame(t: number): void; on(part: number): void; failed: AbortSignal }
+interface Film {
+  canvas: HTMLCanvasElement;
+  frame(t: number): void;
+  on(part: number): void;
+  failed: AbortSignal;
+  audio?: AudioTrack | null;
+  rawAudio?: ArrayBuffer | null;
+}
 
 const recording = (why: unknown) => why instanceof EngineError ? why : new EngineError('recording', why instanceof Error ? why.message : String(why));
 /** Rejects as soon as the clip was cancelled or the page hidden. */
@@ -48,7 +71,7 @@ async function encoderFor(width: number, height: number): Promise<VideoEncoderCo
 }
 
 /** Frame by frame, so a slow phone takes longer instead of dropping frames or losing the end. */
-async function encode(config: VideoEncoderConfig, { canvas, frame, on, failed }: Film): Promise<File> {
+async function encode(config: VideoEncoderConfig, { canvas, frame, on, failed, audio }: Film): Promise<File> {
   // Encoders start out coarse, so they first get a few pictures that are thrown away.
   const total = LOOP * FPS, warm = 10, frames: Track['frames'] = [];
   let description: Uint8Array | null = null, color: VideoColorSpaceInit | null = null, last = -1, seen = 0, broke: (e: unknown) => void = () => {};
@@ -87,14 +110,31 @@ async function encode(config: VideoEncoderConfig, { canvas, frame, on, failed }:
   } finally { if (encoder.state !== 'closed') encoder.close(); }
   if (!description || frames.length !== total) throw new Error(`got ${frames.length} of ${total} frames`);
   on(1);
-  return new File([mp4({ width: canvas.width, height: canvas.height, fps: FPS, description, color, frames })], 'shoebox.mp4', { type: 'video/mp4' });
+  return new File([mp4({ width: canvas.width, height: canvas.height, fps: FPS, description, color, frames, audio })], 'shoebox.mp4', { type: 'video/mp4' });
 }
 
 /** For browsers without an encoder of their own to offer: films the canvas while it plays. */
-async function film(type: string, { canvas, frame, on, failed }: Film): Promise<File> {
+async function film(type: string, { canvas, frame, on, failed, rawAudio }: Film): Promise<File> {
   frame(0);
   const stream = canvas.captureStream(FPS), parts: Blob[] = [];
+  let audioCtx: AudioContext | null = null;
+  let audioSource: AudioBufferSourceNode | null = null;
   try {
+    if (rawAudio && typeof AudioContext !== 'undefined') {
+      try {
+        audioCtx = new AudioContext();
+        const decoded = await audioCtx.decodeAudioData(rawAudio.slice(0));
+        const dest = audioCtx.createMediaStreamDestination();
+        audioSource = audioCtx.createBufferSource();
+        audioSource.buffer = decoded;
+        audioSource.connect(dest);
+        dest.stream.getAudioTracks().forEach(t => stream.addTrack(t));
+      } catch {
+        audioCtx?.close().catch(() => {});
+        audioCtx = null;
+        audioSource = null;
+      }
+    }
     const recorder = new MediaRecorder(stream, { mimeType: type, videoBitsPerSecond: RATE });
     recorder.ondataavailable = e => { if (e.data.size) parts.push(e.data); };
     const ended = new Promise<void>(ok => { recorder.onstop = () => ok(); });
@@ -111,9 +151,17 @@ async function film(type: string, { canvas, frame, on, failed }: Film): Promise<
       handle = requestAnimationFrame(step);
     });
     recorder.start();
+    audioSource?.start(0);
     try { await Promise.race([played, broken, failure(failed)]); }
-    finally { cancelAnimationFrame(handle); if (recorder.state !== 'inactive') { recorder.stop(); await ended; } }
-  } finally { stream.getTracks().forEach(track => track.stop()); }
+    finally {
+      cancelAnimationFrame(handle);
+      try { audioSource?.stop(); } catch { /* already stopped */ }
+      if (recorder.state !== 'inactive') { recorder.stop(); await ended; }
+    }
+  } finally {
+    stream.getTracks().forEach(track => track.stop());
+    audioCtx?.close().catch(() => {});
+  }
   if (!parts.length) throw new Error('nothing was recorded');
   return new File(parts, type.includes('mp4') ? 'shoebox.mp4' : 'shoebox.webm', { type: type.split(';')[0] });
 }
@@ -132,17 +180,25 @@ export async function picture(stack: Stack, design: Design, { mark }: RecordOpti
 }
 
 /** Records on a canvas of its own, so the page can keep showing the box. */
-export async function record(stack: Stack, design: Design, on: (part: number) => void, signal?: AbortSignal, { mark }: RecordOptions = {}): Promise<File> {
+export async function record(stack: Stack, design: Design, on: (part: number) => void, signal?: AbortSignal, { mark, music }: RecordOptions = {}): Promise<File> {
   if (signal?.aborted) throw cancelled();
   if (document.hidden) throw new EngineError('recording', 'the page is hidden');
   const { width, height } = size(stack.aspect), type = liveType(), stop = new AbortController(), failed = stop.signal;
   const hidden = () => { if (document.hidden) stop.abort(new EngineError('recording', 'the page was hidden')); }, quit = () => stop.abort(cancelled());
   document.addEventListener('visibilitychange', hidden); signal?.addEventListener('abort', quit, { once: true });
   const canvas = blankCanvas(width, height), g = pen(canvas, { alpha: false });
+  let loaded: LoadedMusic | null = null;
+  if (music && music !== 'none') {
+    try { loaded = await loadMusicTrack(music); } catch { loaded = null; }
+  }
+  const bpm = loaded?.track.bpm ?? 0;
   let reached = 0;
   const job: Film = {
-    canvas, failed, frame: t => draw(g, stack, design, clip(t), mark),
+    canvas, failed,
+    frame: t => draw(g, stack, design, clip(t, bpm), mark),
     on(part) { if (part >= reached) on(reached = part); },
+    audio: loaded?.audio ?? null,
+    rawAudio: loaded?.raw ?? null,
   };
   try {
     const config = await encoderFor(width, height);
