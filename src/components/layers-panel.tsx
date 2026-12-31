@@ -111,8 +111,22 @@ export function LayersPanel() {
           <button type="button" className="sb-pill sb-panel-surprise" data-testid="undo" disabled={!canUndo} onClick={() => shoebox.undo()}>
             Undo
           </button>
-          <button type="button" className="sb-pill sb-panel-surprise" data-testid="surprise" onClick={() => void shoebox.surpriseMe()}>
-            Surprise me
+          <button
+            type="button"
+            className="sb-pill sb-panel-dice"
+            data-testid="surprise"
+            aria-label="Surprise me"
+            title="Surprise me"
+            onClick={() => void shoebox.surpriseMe()}
+          >
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <rect x="3" y="3" width="18" height="18" rx="4" />
+              <circle cx="8.5" cy="8.5" r="1.2" fill="currentColor" stroke="none" />
+              <circle cx="15.5" cy="8.5" r="1.2" fill="currentColor" stroke="none" />
+              <circle cx="12" cy="12" r="1.2" fill="currentColor" stroke="none" />
+              <circle cx="8.5" cy="15.5" r="1.2" fill="currentColor" stroke="none" />
+              <circle cx="15.5" cy="15.5" r="1.2" fill="currentColor" stroke="none" />
+            </svg>
           </button>
         </div>
       </div>

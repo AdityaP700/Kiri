@@ -427,6 +427,10 @@ export function WinterCanvas({
       ctx.restore();
     };
 
+    const isMobile = typeof window !== 'undefined' && (window.innerWidth <= 768 || window.matchMedia?.('(pointer: coarse)').matches);
+    const minFrameMs = isMobile ? 42 : 0; // ~24 fps on mobile phones (authentic pixel cadence, >60% less GPU/CPU load)
+    const activeFlakes = isMobile ? flakes.slice(0, 26) : flakes;
+
     const drawFrame = (dt: number) => {
       const { effects: fx, mode: m } = stateRef.current;
       const isNight = m === 'night';
@@ -686,7 +690,7 @@ export function WinterCanvas({
       // 6. Pixel Snowfall (grounded at snow line)
       if (fx.snowfall && !reduced) {
         ctx.fillStyle = isNight ? 'rgba(235, 245, 255, 0.88)' : 'rgba(255, 253, 248, 0.92)';
-        for (const f of flakes) {
+        for (const f of activeFlakes) {
           f.y += f.vy * dt;
           f.x += (f.vx + Math.sin(loopAngle + f.phase) * 5) * dt;
           if (f.y > f.groundY) {
@@ -733,7 +737,8 @@ export function WinterCanvas({
         lastTs = now;
         return;
       }
-      const dt = Math.min(0.05, (now - lastTs) / 1000);
+      if (minFrameMs && now - lastTs < minFrameMs) return;
+      const dt = Math.min(0.06, (now - lastTs) / 1000);
       lastTs = now;
       drawFrame(dt);
     };

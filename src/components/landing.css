@@ -343,6 +343,13 @@
 }
 .sb-panel-head-actions { display: inline-flex; align-items: center; gap: 6px; flex: none; }
 .sb-panel-surprise { min-height: 28px; padding: 3px 10px; font-size: 12px; white-space: nowrap; }
+.sb-panel-dice {
+  width: 32px; height: 32px; min-height: 32px; padding: 0;
+  justify-content: center; border-radius: 9px;
+  transition: transform 180ms ease, border-color 140ms ease, background-color 140ms ease;
+}
+.sb-panel-dice:hover { transform: rotate(-10deg) scale(1.05); border-color: var(--terracotta); }
+.sb-panel-dice:active { transform: rotate(12deg) scale(0.95); }
 .sb-panel-title { font-family: var(--font-serif); font-weight: 700; font-size: 16px; color: var(--ink-brown); white-space: nowrap; }
 .sb-studio-title-wrap { display: inline-flex; align-items: baseline; gap: 8px; }
 .sb-studio-badge {
@@ -1062,6 +1069,82 @@
 .sb-cmd-actions {
   display: inline-flex; align-items: center; gap: 6px; flex: none;
 }
+.sb-cmd-dice {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 38px; height: 38px; border-radius: 999px; flex: none; cursor: pointer;
+  border: 1px solid rgba(66, 37, 29, 0.16); background: rgba(66, 37, 29, 0.04);
+  color: var(--ink-brown);
+  transition: transform 180ms ease, background-color 140ms ease, border-color 140ms ease;
+}
+.sb-cmd-dice:hover:not(:disabled) {
+  transform: rotate(-12deg) scale(1.06);
+  background: rgba(66, 37, 29, 0.09); border-color: var(--terracotta);
+}
+.sb-cmd-dice:active:not(:disabled) { transform: rotate(14deg) scale(0.95); }
+[data-sky="night"] .sb-cmd-dice {
+  border-color: rgba(206, 226, 248, 0.22); background: rgba(206, 226, 248, 0.09);
+  color: #F2F6FC;
+}
+[data-sky="night"] .sb-cmd-dice:hover:not(:disabled) {
+  background: rgba(206, 226, 248, 0.18); border-color: #A7EBD6;
+}
+.sb-cmd-ghost.sb-cmd-dl.is-active {
+  background: var(--ink-brown); color: var(--bg-ivory); border-color: var(--ink-brown);
+}
+[data-sky="night"] .sb-cmd-ghost.sb-cmd-dl.is-active {
+  background: #DCF6EC; color: #162834; border-color: #DCF6EC;
+}
+.sb-uploaded-hint {
+  margin: 8px auto 0; text-align: center;
+  font: 500 13px/1.5 var(--font-sans); color: var(--ink-brown);
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px;
+}
+[data-sky="night"] .sb-uploaded-hint { color: rgba(242, 246, 252, 0.90); }
+.sb-inline-mark {
+  background: #F4D89E; color: #361C15; font-weight: 700;
+  padding: 2px 8px; border-radius: 6px;
+}
+[data-sky="night"] .sb-inline-mark { background: #B8EBD9; color: #142530; }
+.sb-inline-link {
+  border: 0; background: none; padding: 2px 4px; cursor: pointer;
+  font: 700 13px var(--font-sans); color: var(--burgundy);
+  text-decoration: underline; text-underline-offset: 3px;
+}
+[data-sky="night"] .sb-inline-link { color: #B8EBD9; }
+.sb-quick-save {
+  margin: 8px auto 0; width: fit-content; max-width: 100%;
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px;
+  padding: 7px 9px; border-radius: 14px;
+  background: rgba(255, 251, 244, 0.96);
+  border: 1px solid rgba(66, 37, 29, 0.16);
+  box-shadow: 0 8px 20px rgba(66, 37, 29, 0.10);
+}
+[data-sky="night"] .sb-quick-save {
+  background: rgba(24, 36, 56, 0.92);
+  border-color: rgba(206, 226, 248, 0.22);
+  color: #F2F6FC;
+}
+.sb-quick-save-progress {
+  display: flex; align-items: center; gap: 10px; padding: 2px 6px;
+  font: 700 12.5px var(--font-sans); color: var(--ink-brown);
+}
+[data-sky="night"] .sb-quick-save-progress { color: #F2F6FC; }
+.sb-qs-btn {
+  height: 34px; padding: 0 12px; border-radius: 999px; cursor: pointer;
+  border: 1px solid rgba(66, 37, 29, 0.20); background: var(--bg-ivory); color: var(--ink-brown);
+  font: 600 12.5px var(--font-sans); white-space: nowrap;
+  transition: transform 120ms ease, background-color 140ms ease, border-color 140ms ease;
+}
+.sb-qs-btn:hover { border-color: var(--ink-brown); transform: translateY(-1px); }
+.sb-qs-btn.is-primary {
+  background: var(--burgundy); color: var(--bg-ivory); border-color: var(--ink-brown);
+}
+[data-sky="night"] .sb-qs-btn {
+  background: rgba(38, 54, 80, 0.88); color: #F2F6FC; border-color: rgba(206, 226, 248, 0.24);
+}
+[data-sky="night"] .sb-qs-btn.is-primary {
+  background: #DCF6EC; color: #162834; border-color: #DCF6EC;
+}
 .sb-cmd-ghost {
   display: inline-flex; align-items: center; gap: 5px;
   height: 40px; padding: 0 13px; border-radius: 999px;
@@ -1317,20 +1400,43 @@
 }
 
 @media (max-width: 900px) {
+  [data-view="b"] .sb-stage-shell { padding-bottom: 186px; }
   [data-view="b"] .sb-workspace {
     grid-template-columns: minmax(0, 1fr);
     gap: 18px;
   }
   [data-view="b"] .sb-plate-wrap,
   [data-view="b"] .sb-panel { min-width: 0; max-width: 100%; }
-  [data-view="b"] .sb-plate { height: clamp(340px, 48svh, 460px); }
+  [data-view="b"] .sb-plate { height: clamp(320px, 44svh, 420px); }
   [data-view="b"] .sb-diorama-frame { width: min(360px, 78%); height: calc(100% - 20px); }
   [data-view="b"] .frame { width: min(92%, calc(290px / var(--ratio, 0.88))); }
-  [data-view="b"] .sb-panel { height: auto; max-height: none; }
+  /* Unblock vertical touch scrolling everywhere over Craft Studio on Android/iOS */
+  [data-view="b"] .sb-panel { height: auto; max-height: none; overflow: visible; }
+  [data-view="b"] .sb-studio-body { overflow: visible; overscroll-behavior: auto; }
+  /* Sticky bottom Download & Music dock: always 1 tap away on phones, zero scrolling to find Download */
+  [data-view="b"] .sb-panel-foot {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 40;
+    border-radius: 16px 16px 0 0;
+    border-top: 1.5px solid rgba(66, 37, 29, 0.18);
+    box-shadow: 0 -8px 24px rgba(18, 12, 10, 0.18);
+    padding: 8px 12px calc(10px + env(safe-area-inset-bottom, 0px));
+    gap: 6px;
+  }
+  [data-view="b"] .sb-music-bar { padding: 5px 8px 6px; gap: 4px; }
+  [data-view="b"] .sb-btn-record { height: 42px; font-size: 13.5px; }
+  [data-view="b"] .sb-btn-still { height: 34px; font-size: 12.5px; }
 }
 
 /* ---- Responsive Mobile (360px – 768px) ---- */
 @media (max-width: 768px) {
+  /* Disable heavy GPU backdrop-filter blurs on mobile phones for silky 60fps scrolling */
+  .sb-nav-sky-pill, .sb-nav-x, .sb-cmd-bar, .sb-dock, .sb-quick-inkwells, .sb-stage-mode-pill {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+  [data-sky="night"] .sb-cmd-bar { background: rgba(24, 36, 56, 0.92); }
+  [data-sky="night"] .sb-dock { background: rgba(24, 36, 56, 0.86); }
+  [data-sky="night"] .sb-quick-inkwells { background: rgba(24, 36, 56, 0.90); }
   .sb-nav { padding: 0 12px; height: 52px; gap: 6px; }
   .sb-brand { font-size: 18px; gap: 6px; }
   .sb-brand .px-svg { width: 21px; height: 19px; }
@@ -1344,9 +1450,8 @@
   .sb-dock-wrap { margin-top: 10px; }
   .sb-dock {
     padding: 5px 6px; gap: 7px; border-radius: 14px;
-    background: rgba(255, 251, 244, 0.66);
+    background: rgba(255, 251, 244, 0.92);
   }
-  [data-sky="night"] .sb-dock { background: rgba(24, 36, 56, 0.42); }
   .sb-dock-card { flex: 0 0 84px; width: 84px; padding: 4px 4px 5px; }
   .sb-dock-thumb { height: 46px; }
   .sb-cmd-bar {
@@ -1357,6 +1462,7 @@
   .sb-cmd-ico { width: 28px; height: 28px; }
   .sb-cmd-text { font-size: 13.5px; }
   .sb-cmd-actions { width: 100%; justify-content: center; flex-wrap: nowrap; gap: 6px; }
+  .sb-cmd-dice { width: 34px; height: 34px; }
   .sb-cmd-ghost { height: 34px; padding: 0 11px; font-size: 12px; }
   .sb-cmd-primary { height: 34px; padding: 0 14px; font-size: 12.5px; flex: 1; }
   .sb-stage-shell { padding: 8px 16px 16px; justify-content: flex-start; }
