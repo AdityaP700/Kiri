@@ -61,6 +61,17 @@ function save(design: Design): void {
   try { localStorage.setItem(KEPT, JSON.stringify(design)); } catch { /* full or switched off */ }
 }
 
+/** Reliable browser download helper (attaches anchor to DOM so all browsers honour the click). */
+function triggerDownload(url: string, filename: string): void {
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  a.style.display = 'none';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+}
+
 export interface ShoeboxTools {
   engine: Pick<Engine, 'cutPhoto' | 'cutSample' | 'recut' | 'blank' | 'helperReady' | 'size'> & Partial<Pick<Engine, 'record' | 'picture' | 'canRecord'>>;
   pixelize?: (scene: Scene, design: Design, preset: PixelPresetId) => Promise<Scene>;
@@ -503,7 +514,7 @@ export function createShoebox({ engine, pixelize, thumb = thumbOf, finish = 400 
       box.wake();
     },
 
-    /** Record the 8-second looping MP4/WebM clip locally via engine.record(). */
+    /** Record the 8-second looping MP4/WebM clip locally via engine.record() and download immediately. */
     async recordClip(): Promise<void> {
       if (!engine.record || !scene) return;
       clipJob?.abort();
@@ -514,12 +525,16 @@ export function createShoebox({ engine, pixelize, thumb = thumbOf, finish = 400 
           if (!job.signal.aborted) store.send({ do: 'clipProgress', part });
         }, job.signal);
         if (job.signal.aborted) return;
+        const filename = file.name.replace(/^shoebox/i, 'kiri');
         const url = URL.createObjectURL(file);
-        store.send({ do: 'clipReady', url, filename: file.name, mime: file.type });
+        store.send({ do: 'clipReady', url, filename, mime: file.type });
+        triggerDownload(url, filename);
+        store.send({ do: 'news', news: `Saved ${filename}.` });
       } catch (e) {
         if (job.signal.aborted) return;
         const code = e instanceof EngineError ? e.code : 'recording';
         store.send({ do: 'clipError', problem: code === 'cancelled' ? 'recording' : code });
+        store.send({ do: 'news', news: 'Recording stopped. Keep this tab open while recording.' });
       } finally {
         if (clipJob === job) clipJob = null;
       }
@@ -535,11 +550,14 @@ export function createShoebox({ engine, pixelize, thumb = thumbOf, finish = 400 
       if (!engine.picture || !scene) return;
       try {
         const file = await engine.picture(scene, store.get().design);
+        const filename = file.name.replace(/^shoebox/i, 'kiri');
         const url = URL.createObjectURL(file);
-        const a = document.createElement('a');
-        a.href = url; a.download = file.name.replace(/^shoebox/i, 'kiri'); a.click();
-        setTimeout(() => URL.revokeObjectURL(url), 1000);
-      } catch { /* ignore */ }
+        triggerDownload(url, filename);
+        store.send({ do: 'news', news: `Saved ${filename}.` });
+        setTimeout(() => URL.revokeObjectURL(url), 10000);
+      } catch {
+        store.send({ do: 'news', news: 'Could not save image. Please try again.' });
+      }
     },
 
     /** Privacy-safe Share on X + native mobile share: never uploads the photo to any server. */
