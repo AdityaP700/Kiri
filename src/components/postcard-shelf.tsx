@@ -129,22 +129,6 @@ export function PostcardShelf({ disabled }: { disabled?: boolean }) {
 
   return (
     <div ref={wrapRef} className="sb-dock-wrap" role="region" aria-label="Try a travel postcard">
-      {/* Compact Region Filter Strip (keeps 27 postcards organized with zero clutter) */}
-      <div className="sb-region-tabs" role="tablist" aria-label="Postcard regions">
-        {REGIONS.map(r => (
-          <button
-            key={r.id}
-            type="button"
-            role="tab"
-            className="sb-region-pill"
-            aria-selected={region === r.id}
-            onClick={() => switchRegion(r.id)}
-          >
-            {r.label}
-          </button>
-        ))}
-      </div>
-
       {/* Floating Pop-Up Postcard Preview above hovered dock item (desktop pointer: fine) */}
       <div
         className={`sb-dock-popover ${hovered ? 'is-open' : ''}`}
@@ -166,39 +150,57 @@ export function PostcardShelf({ disabled }: { disabled?: boolean }) {
         )}
       </div>
 
-      <div
-        ref={dockRef}
-        className="sb-dock"
-        onMouseMove={onDockMove}
-        onMouseLeave={onDockLeave}
-      >
-        {visible.map((card, i) => {
-          const active = photo === 'sample' && !illustrated && boxOpen && sampleId === card.id;
-          const sc = scales[i] ?? 1;
-          const lift = -Math.round((sc - 1) * 44);
-          return (
+      {/* Single unified Postcard Tray: quiet region tabs integrated right into the dock surface */}
+      <div className="sb-dock-shelf">
+        <div className="sb-region-tabs" role="tablist" aria-label="Postcard regions">
+          {REGIONS.map(r => (
             <button
-              key={card.id}
-              ref={el => { itemRefs.current[i] = el; }}
+              key={r.id}
               type="button"
-              className="sb-dock-card"
-              aria-pressed={active}
-              disabled={disabled}
-              style={{
-                transform: sc > 1.001 ? `translateY(${lift}px) scale(${sc.toFixed(3)})` : undefined,
-                zIndex: hoverIdx === i ? 6 : sc > 1.04 ? 4 : undefined,
-              }}
-              onClick={() => void shoebox.openSample(card.id)}
+              role="tab"
+              className="sb-region-pill"
+              aria-selected={region === r.id}
+              onClick={() => switchRegion(r.id)}
             >
-              <span className="sb-dock-thumb">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={`/samples/${card.id}.jpg`} alt="" loading="lazy" decoding="async" />
-                <span className="sb-dock-code" aria-hidden="true">{card.stamp}</span>
-              </span>
-              <span className="sb-dock-label">{card.label}</span>
+              {r.label}
             </button>
-          );
-        })}
+          ))}
+        </div>
+
+        <div
+          ref={dockRef}
+          className="sb-dock"
+          onMouseMove={onDockMove}
+          onMouseLeave={onDockLeave}
+        >
+          {visible.map((card, i) => {
+            const active = photo === 'sample' && !illustrated && boxOpen && sampleId === card.id;
+            const sc = scales[i] ?? 1;
+            const lift = -Math.round((sc - 1) * 44);
+            return (
+              <button
+                key={card.id}
+                ref={el => { itemRefs.current[i] = el; }}
+                type="button"
+                className="sb-dock-card"
+                aria-pressed={active}
+                disabled={disabled}
+                style={{
+                  transform: sc > 1.001 ? `translateY(${lift}px) scale(${sc.toFixed(3)})` : undefined,
+                  zIndex: hoverIdx === i ? 6 : sc > 1.04 ? 4 : undefined,
+                }}
+                onClick={() => void shoebox.openSample(card.id)}
+              >
+                <span className="sb-dock-thumb">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={`/samples/${card.id}.jpg`} alt="" loading="lazy" decoding="async" />
+                  <span className="sb-dock-code" aria-hidden="true">{card.stamp}</span>
+                </span>
+                <span className="sb-dock-label">{card.label}</span>
+              </button>
+            );
+          })}
+        </div>
       </div>
     </div>
   );
