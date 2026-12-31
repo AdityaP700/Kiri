@@ -731,33 +731,26 @@
 [data-fx-lights="off"] .px-glow { fill: #633320; animation: none; }
 [data-fx-lights="off"] .sb-diorama-lights { opacity: 0.16; animation: none; }
 
-/* ---- Framed Paper-Diorama Mat inside Plate ---- */
+/* ---- Clean, Airy Floating Keepsake Stage (no nested double-box clutter) ---- */
 .sb-diorama-frame {
-  position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%);
-  z-index: 8; width: min(468px, 78vw); height: calc(100% - 14px);
-  padding: 11px 8px 7px;
-  background: var(--bg-diorama-mat);
-  border: 2px solid var(--ink-brown);
-  border-radius: 16px;
-  box-shadow: 0 5px 0 rgba(66, 37, 29, 0.2), inset 0 2px 0 rgba(255, 253, 248, 0.65);
+  position: absolute; left: 50%; bottom: 6px; transform: translateX(-50%);
+  z-index: 8; width: min(492px, 84vw); height: calc(100% - 10px);
+  padding: 6px;
+  background: rgba(255, 252, 246, 0.94);
+  border: 1px solid rgba(66, 37, 29, 0.14);
+  border-radius: 20px;
+  box-shadow: 0 14px 34px rgba(34, 20, 14, 0.14), 0 2px 6px rgba(34, 20, 14, 0.08);
   display: flex; flex-direction: column;
 }
-.sb-diorama-frame::before {
-  content: ""; position: absolute; inset: 4px; border: 1px dashed rgba(66, 37, 29, 0.22);
-  border-radius: 9px; pointer-events: none;
+[data-sky="night"] .sb-diorama-frame {
+  background: rgba(255, 251, 244, 0.96);
+  border-color: rgba(255, 255, 255, 0.28);
+  box-shadow: 0 16px 40px rgba(4, 10, 22, 0.36);
 }
-.sb-diorama-lights {
-  position: absolute; left: 22px; right: 22px; top: 4px;
-  display: flex; justify-content: space-between; pointer-events: none; z-index: 10;
-  animation: sb-warm-glow var(--loop) ease-in-out -1.5s infinite;
-}
-.sb-diorama-lights i {
-  width: 6px; height: 6px; background: #FFF2B8; border: 1px solid #C8842E;
-  box-shadow: 0 0 6px rgba(247, 201, 110, 0.85);
-}
+.sb-diorama-lights { display: none; }
 .sb-diorama-inner {
   position: relative; flex: 1; min-height: 0; width: 100%;
-  background: var(--bg-card); border-radius: 8px; border: 1.5px solid rgba(66, 37, 29, 0.18);
+  background: transparent; border-radius: 14px; border: 0;
   display: grid; place-items: center; overflow: hidden;
   container-type: size;
 }
@@ -1088,10 +1081,12 @@
 [data-sky="night"] .sb-cmd-dice:hover:not(:disabled) {
   background: rgba(206, 226, 248, 0.18); border-color: #A7EBD6;
 }
-.sb-cmd-ghost.sb-cmd-dl.is-active {
+.sb-cmd-ghost.sb-cmd-dl.is-active,
+.sb-cmd-ghost.sb-cmd-dl.is-active:hover:not(:disabled) {
   background: var(--ink-brown); color: var(--bg-ivory); border-color: var(--ink-brown);
 }
-[data-sky="night"] .sb-cmd-ghost.sb-cmd-dl.is-active {
+[data-sky="night"] .sb-cmd-ghost.sb-cmd-dl.is-active,
+[data-sky="night"] .sb-cmd-ghost.sb-cmd-dl.is-active:hover:not(:disabled) {
   background: #DCF6EC; color: #162834; border-color: #DCF6EC;
 }
 .sb-uploaded-hint {
@@ -1427,16 +1422,26 @@
   [data-view="b"] .sb-btn-still { height: 34px; font-size: 12.5px; }
 }
 
+/* ---- Dynamic Low-Spec Device Optimization (applied automatically via device-tier.ts) ---- */
+[data-perf="low"] .sb-nav-sky-pill,
+[data-perf="low"] .sb-nav-x,
+[data-perf="low"] .sb-cmd-bar,
+[data-perf="low"] .sb-dock,
+[data-perf="low"] .sb-quick-inkwells,
+[data-perf="low"] .sb-stage-mode-pill {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+[data-perf="low"][data-sky="night"] .sb-cmd-bar,
+[data-perf="low"] [data-sky="night"] .sb-cmd-bar { background: rgba(24, 36, 56, 0.92); }
+[data-perf="low"][data-sky="night"] .sb-dock,
+[data-perf="low"] [data-sky="night"] .sb-dock { background: rgba(24, 36, 56, 0.88); }
+[data-perf="low"][data-sky="night"] .sb-quick-inkwells,
+[data-perf="low"] [data-sky="night"] .sb-quick-inkwells { background: rgba(24, 36, 56, 0.92); }
+
 /* ---- Responsive Mobile (360px – 768px) ---- */
 @media (max-width: 768px) {
-  /* Disable heavy GPU backdrop-filter blurs on mobile phones for silky 60fps scrolling */
-  .sb-nav-sky-pill, .sb-nav-x, .sb-cmd-bar, .sb-dock, .sb-quick-inkwells, .sb-stage-mode-pill {
-    backdrop-filter: none !important;
-    -webkit-backdrop-filter: none !important;
-  }
-  [data-sky="night"] .sb-cmd-bar { background: rgba(24, 36, 56, 0.92); }
-  [data-sky="night"] .sb-dock { background: rgba(24, 36, 56, 0.86); }
-  [data-sky="night"] .sb-quick-inkwells { background: rgba(24, 36, 56, 0.90); }
+  .sb-world-backdrop { opacity: 0.84; }
   .sb-nav { padding: 0 12px; height: 52px; gap: 6px; }
   .sb-brand { font-size: 18px; gap: 6px; }
   .sb-brand .px-svg { width: 21px; height: 19px; }
@@ -1470,9 +1475,9 @@
   .sb-subhead { font-size: 14.5px; line-height: 22px; }
   .sb-workspace { margin-top: 14px; }
   [data-view="b"] .sb-workspace { grid-template-columns: minmax(0, 1fr); gap: 16px; }
-  [data-view="b"] .sb-plate { height: 320px; }
-  [data-view="b"] .sb-diorama-frame { width: min(296px, 84%); height: calc(100% - 18px); }
-  [data-view="b"] .frame { width: min(92cqw, calc(92cqh / var(--ratio, 0.88))); }
+  [data-view="b"] .sb-plate { height: 344px; }
+  [data-view="b"] .sb-diorama-frame { width: min(334px, 92vw); height: calc(100% - 10px); }
+  [data-view="b"] .frame { width: min(96cqw, calc(96cqh / var(--ratio, 0.88))); }
   [data-view="b"] .sb-panel { height: auto; max-height: none; width: 100%; min-width: 0; }
   .sb-editor-head { flex-direction: column; align-items: flex-start; gap: 8px; margin-bottom: 12px; }
   .sb-editor-actions { width: 100%; justify-content: space-between; }
@@ -1487,7 +1492,7 @@
   .sb-inkwell-dot { width: 22px; height: 22px; }
   .sb-quick-ink-label { display: none; }
   .sb-fold-grid { grid-template-columns: repeat(3, 1fr); }
-  .sb-plate { height: 276px; border-radius: 16px; }
+  .sb-plate { height: 316px; border-radius: 16px; }
   .sb-pine-l1, .sb-pine-r1 { width: 52px; }
   .sb-pine-l2, .sb-pine-r2, .sb-signpost, .sb-lamp { display: none; }
   .sb-cabin { left: 2%; width: 70px; bottom: 24px; }
@@ -1495,7 +1500,7 @@
   .sb-fox { left: 8%; width: 38px; bottom: 14px; }
   .sb-snowman { right: 8%; width: 38px; bottom: 14px; }
   .sb-gift { right: 1.5%; width: 24px; bottom: 14px; }
-  .sb-diorama-frame { width: min(244px, 72vw); padding: 10px 8px 6px; }
+  .sb-diorama-frame { width: min(334px, 92vw); padding: 5px; }
   .sb-drop-area { margin-top: 16px; }
   .sb-drop-bar { height: 52px; padding: 0 16px; }
   .sb-drop-bar-label { font-size: 15px; }

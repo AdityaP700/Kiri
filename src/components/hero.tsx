@@ -1,7 +1,7 @@
 'use client';
 import { startTransition, useCallback, useEffect, useRef, useState, ViewTransition, type ReactNode } from 'react';
 import { useAnimate } from 'motion/react-mini';
-import { isPolaroidPreset, looks, prefetchHelper, type HueId } from '@/engine';
+import { composeCollage, isPolaroidPreset, looks, prefetchHelper, type HueId } from '@/engine';
 import { Flight } from './flight';
 import { LayersPanel } from './layers-panel';
 import { Nav } from './nav';
@@ -105,6 +105,7 @@ export function Shoebox({ children }: { children?: ReactNode }) {
   const hero = useRef<HTMLElement>(null);
   const [dropBarScope, animateDropBar] = useAnimate();
   const fileInput = useRef<HTMLInputElement>(null);
+  const collageInput = useRef<HTMLInputElement>(null);
   const cameraInput = useRef<HTMLInputElement>(null);
 
   const view = useShoebox(s => s.view);
@@ -214,13 +215,26 @@ export function Shoebox({ children }: { children?: ReactNode }) {
     fileInput.current?.click();
   }, [working]);
 
+  const chooseCollage = useCallback(() => {
+    if (working) return;
+    collageInput.current?.click();
+  }, [working]);
+
   usePhotoIn(give);
   useEffect(() => { document.documentElement.dataset.hue = hue; }, [hue]);
 
   const takeFile = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) give(file);
+    const list = e.target.files ? Array.from(e.target.files) : [];
     e.target.value = '';
+    if (!list.length) return;
+    if (list.length === 1) {
+      give(list[0]);
+      return;
+    }
+    void composeCollage(list.slice(0, 4)).then(
+      blob => give(blob),
+      () => give(list[0]),
+    );
   };
 
   return (
@@ -399,6 +413,22 @@ export function Shoebox({ children }: { children?: ReactNode }) {
                   {!working && (
                     <button
                       type="button"
+                      className="sb-cmd-ghost"
+                      title="Pick 2 to 4 photos to fold into a collage"
+                      onClick={chooseCollage}
+                    >
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                        <rect x="3" y="3" width="8" height="8" rx="1.5" />
+                        <rect x="13" y="3" width="8" height="8" rx="1.5" />
+                        <rect x="3" y="13" width="8" height="8" rx="1.5" />
+                        <rect x="13" y="13" width="8" height="8" rx="1.5" />
+                      </svg>
+                      <span>Collage</span>
+                    </button>
+                  )}
+                  {!working && (
+                    <button
+                      type="button"
                       className={`sb-cmd-ghost sb-cmd-dl ${quickSaveOpen || clip.recording ? 'is-active' : ''}`}
                       aria-expanded={quickSaveOpen || clip.recording}
                       onClick={() => setQuickSaveOpen(v => !v)}
@@ -465,7 +495,8 @@ export function Shoebox({ children }: { children?: ReactNode }) {
         )}
 
         {/* Hidden native file pickers (always mounted for keyboard, mobile & privacy tests) */}
-        <input ref={fileInput} hidden type="file" accept="image/*,.heic,.heif" data-testid="photo-input" aria-label="Choose a photo" onChange={takeFile} />
+        <input ref={fileInput} hidden type="file" multiple accept="image/*,.heic,.heif" data-testid="photo-input" aria-label="Choose a photo" onChange={takeFile} />
+        <input ref={collageInput} hidden type="file" multiple accept="image/*,.heic,.heif" data-testid="collage-input" aria-label="Choose 2 to 4 photos for a collage" onChange={takeFile} />
         <input ref={cameraInput} hidden type="file" accept="image/*" capture="environment" data-testid="camera-input" aria-label="Take a photo" onChange={takeFile} />
 
         {over && <div className="sb-over-band" aria-hidden="true" />}

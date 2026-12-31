@@ -1,5 +1,6 @@
 import type { Depth } from './cut';
 import { canRecord, clip, picture, record } from './clip';
+import { composeCollage } from './collage';
 import { depthOf, helperReady, NEWER } from './depth';
 import { draw, seal, size } from './draw';
 import { fonts } from './fonts';
@@ -16,7 +17,7 @@ import type { Design, Engine, Progress, SampleId, Scene } from './types';
 
 export * from './types';
 export {
-  looks, helperTotalBytes, prefetchHelper,
+  looks, helperTotalBytes, prefetchHelper, composeCollage,
   PIXEL_PRESETS, PIXEL_PRESET_LIST, type PixelArtPresetId, type PixelPresetId,
   isPolaroidPreset, POLAROID_PRESETS, POLAROID_PRESET_LIST, type PolaroidPresetId,
   MUSIC_TRACKS, MUSIC_TRACK_LIST, loadMusicTrack, type MusicTrack, type MusicTrackId, type PlayableMusicId,
