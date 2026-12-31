@@ -315,6 +315,7 @@ export function Shoebox({ children }: { children?: ReactNode }) {
                         key={id}
                         type="button"
                         className="sb-quick-ink-btn"
+                        data-testid={`hue-${id}`}
                         aria-pressed={hue === id}
                         aria-label={h.name}
                         title={h.name}

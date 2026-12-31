@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { useAnimate } from 'motion/react-mini';
 import {
   engine, looks, PIXEL_PRESETS, PIXEL_PRESET_LIST,
-  type DecorationId, type Design, type EdgeId, type FoldId, type HueId, type PaperId, type PixelPresetId,
+  type DecorationId, type Design, type EdgeId, type FoldId, type PaperId, type PixelPresetId,
 } from '@/engine';
 import { shoebox } from './shoebox';
 import type { EffectKey } from './store';
@@ -192,25 +192,6 @@ export function LayersPanel() {
                 </div>
               </>
             )}
-
-            <p className="sb-sub-label">Paper hue &middot; {looks.hues[design.hue].name}</p>
-            <div className="sb-inkwell-grid" role="group" aria-label="Paper hues">
-              {(Object.entries(looks.hues) as [HueId, { name: string }][]).map(([id, h]) => (
-                <button
-                  key={id}
-                  type="button"
-                  className="sb-inkwell"
-                  data-testid={`hue-${id}`}
-                  aria-pressed={design.hue === id}
-                  aria-label={h.name}
-                  title={h.name}
-                  onClick={() => void shoebox.change({ hue: id })}
-                >
-                  <span className="sb-inkwell-dot" data-hue={id} aria-hidden="true" />
-                  <span className="sb-inkwell-name">{h.name}</span>
-                </button>
-              ))}
-            </div>
 
             <p className="sb-sub-label">Origami fold &middot; {looks.folds[design.fold]}</p>
             <div className="sb-fold-grid" role="group" aria-label="Box folds">
