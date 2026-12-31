@@ -274,9 +274,9 @@ export function Shoebox({ children }: { children?: ReactNode }) {
         {/* State A Centered Headline */}
         {view === 'a' && <HeroHeadline hlColor={hlColor} onCycleColor={cycleHlColor} />}
 
-        {/* State B Title Line above the two columns */}
+        {/* State B Title Line above the two columns (hidden on mobile studio to maximize live preview, shown in Preview gift mode) */}
         {view === 'b' && (
-          <div className="sb-editor-head">
+          <div className={`sb-editor-head ${isPreview ? 'is-preview-head' : ''}`}>
             <h2 className="sb-editor-title">{designLine.trim() || 'Happy New Year'}</h2>
             <div className="sb-editor-actions">
               <button
@@ -365,7 +365,7 @@ export function Shoebox({ children }: { children?: ReactNode }) {
 
           {view === 'b' && !isPreview && (
             <ViewTransition name="panel">
-              <LayersPanel />
+              <LayersPanel onTogglePreview={toggleGiftPreview} />
             </ViewTransition>
           )}
         </div>

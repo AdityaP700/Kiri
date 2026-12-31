@@ -19,7 +19,7 @@ const EFFECT_ITEMS: readonly { key: EffectKey; label: string }[] = [
 
 const COUNTS: readonly Design['count'][] = [0, 2, 3, 4, 5, 6];
 
-type StudioTab = 'finish' | 'paper' | 'details';
+type StudioTab = 'finish' | 'paper' | 'details' | 'music';
 
 /** Crisp miniature origami fold geometry icons so users see the fold shape before clicking. */
 function FoldIcon({ id }: { id: FoldId }) {
@@ -62,7 +62,7 @@ function FoldIcon({ id }: { id: FoldId }) {
   }
 }
 
-export function LayersPanel() {
+export function LayersPanel({ onTogglePreview }: { onTogglePreview?: () => void }) {
   const [panelScope, animate] = useAnimate();
   const [tab, setTab] = useState<StudioTab>('finish');
 
@@ -93,7 +93,7 @@ export function LayersPanel() {
 
   const selectTab = (nextTab: StudioTab) => {
     setTab(nextTab);
-    shoebox.setFocus(nextTab === 'finish' ? 'style' : nextTab === 'paper' ? 'frame' : 'text');
+    shoebox.setFocus(nextTab === 'finish' ? 'style' : nextTab === 'paper' ? 'frame' : nextTab === 'details' ? 'text' : null);
   };
 
   const toggleDeco = (id: DecorationId) => {
@@ -108,6 +108,11 @@ export function LayersPanel() {
       <div className="sb-panel-head">
         <span className="sb-panel-title">Craft Studio</span>
         <div className="sb-panel-head-actions">
+          {onTogglePreview && (
+            <button type="button" className="sb-pill sb-panel-surprise sb-mobile-preview-btn" onClick={onTogglePreview}>
+              Preview
+            </button>
+          )}
           <button type="button" className="sb-pill sb-panel-surprise" data-testid="undo" disabled={!canUndo} onClick={() => shoebox.undo()}>
             Undo
           </button>
@@ -131,7 +136,7 @@ export function LayersPanel() {
         </div>
       </div>
 
-      {/* 3-Tab Studio Dock */}
+      {/* 4-Tab Studio Dock */}
       <div className="sb-studio-tabs" role="tablist" aria-label="Customization sections">
         <button
           type="button"
@@ -161,6 +166,16 @@ export function LayersPanel() {
           onClick={() => selectTab('details')}
         >
           Details
+        </button>
+        <button
+          type="button"
+          role="tab"
+          data-testid="tab-music"
+          className="sb-studio-tab"
+          aria-selected={tab === 'music'}
+          onClick={() => selectTab('music')}
+        >
+          Music
         </button>
       </div>
 
@@ -435,52 +450,53 @@ export function LayersPanel() {
             </div>
           </div>
         )}
+        {tab === 'music' && (
+          <div className="sb-studio-section">
+            <div className="sb-music-head">
+              <p className="sb-sub-label" style={{ margin: 0 }}>
+                {music === 'none' ? 'Video soundtrack · Silent' : `Video soundtrack · ${MUSIC_TRACKS[music].mood}`}
+              </p>
+              <button
+                type="button"
+                className="sb-music-play"
+                data-testid="music-preview"
+                aria-pressed={musicPlaying}
+                onClick={() => shoebox.toggleMusicPreview()}
+              >
+                {musicPlaying ? 'Pause' : 'Preview'}
+              </button>
+            </div>
+            <div className="sb-music-grid" role="group" aria-label="Celebration soundtracks">
+              <button
+                type="button"
+                className="sb-music-card"
+                data-testid="music-none"
+                aria-pressed={music === 'none'}
+                onClick={() => shoebox.setMusic('none')}
+              >
+                <span className="sb-music-card-name">Silent</span>
+                <span className="sb-music-card-mood">No audio track</span>
+              </button>
+              {MUSIC_TRACK_LIST.map(t => (
+                <button
+                  key={t.id}
+                  type="button"
+                  className="sb-music-card"
+                  data-testid={`music-${t.id}`}
+                  aria-pressed={music === t.id}
+                  onClick={() => shoebox.setMusic(t.id, true)}
+                >
+                  <span className="sb-music-card-name">{t.name}</span>
+                  <span className="sb-music-card-mood">{t.mood}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
       </div>
 
-      {/* Studio Footer */}
+      {/* Slim 1-Row Studio Export Footer (zero overlap, always visible) */}
       <div className="sb-panel-foot">
-        {/* Warm Celebration Soundtrack Selector (live preview muted by default) */}
-        <div className="sb-music-bar" aria-label="Video music">
-          <div className="sb-music-head">
-            <span className="sb-music-label">
-              {music === 'none' ? 'Video music · Silent' : `Video music · ${MUSIC_TRACKS[music].mood}`}
-            </span>
-            <button
-              type="button"
-              className="sb-music-play"
-              data-testid="music-preview"
-              aria-pressed={musicPlaying}
-              onClick={() => shoebox.toggleMusicPreview()}
-            >
-              {musicPlaying ? 'Pause' : 'Preview'}
-            </button>
-          </div>
-          <div className="sb-music-pills" role="group" aria-label="Celebration soundtracks">
-            <button
-              type="button"
-              className="sb-music-pill"
-              data-testid="music-none"
-              aria-pressed={music === 'none'}
-              onClick={() => shoebox.setMusic('none')}
-            >
-              Silent
-            </button>
-            {MUSIC_TRACK_LIST.map(t => (
-              <button
-                key={t.id}
-                type="button"
-                className="sb-music-pill"
-                data-testid={`music-${t.id}`}
-                aria-pressed={music === t.id}
-                title={`${t.name} (${t.mood})`}
-                onClick={() => shoebox.setMusic(t.id, true)}
-              >
-                {t.name}
-              </button>
-            ))}
-          </div>
-        </div>
-
         {clip.recording ? (
           <div className="sb-clip-working" data-testid="clip-progress">
             <div className="sb-clip-working-top">
@@ -492,36 +508,34 @@ export function LayersPanel() {
             </div>
           </div>
         ) : (
-          <button
-            type="button"
-            className="sb-btn-record"
-            data-testid="send"
-            onClick={() => void (canRecord ? shoebox.recordClip() : shoebox.savePicture())}
-          >
-            {clip.url && clip.kind === 'mp4' ? 'Record again (8s MP4)' : 'Record 8s keepsake'}
-          </button>
-        )}
-
-        <div className="sb-export-row">
-          <button
-            type="button"
-            className="sb-btn-still"
-            data-testid="gif-save"
-            disabled={clip.recording}
-            onClick={() => void shoebox.recordGif()}
-          >
-            Save 4.5s GIF
-          </button>
-          {clip.url ? (
-            <a href={clip.url} download={clip.filename.replace(/^shoebox/i, 'kiri')} className="sb-btn-still" data-testid="clip-save">
-              Download again
-            </a>
-          ) : (
-            <button type="button" className="sb-btn-still" data-testid="clip-save" onClick={() => void shoebox.savePicture()}>
-              Save image
+          <div className="sb-foot-compact">
+            <button
+              type="button"
+              className="sb-btn-record"
+              data-testid="send"
+              onClick={() => void (canRecord ? shoebox.recordClip() : shoebox.savePicture())}
+            >
+              {music === 'none' ? 'Save 8s MP4' : `Save 8s · ${MUSIC_TRACKS[music].name}`}
             </button>
-          )}
-        </div>
+            <button
+              type="button"
+              className="sb-btn-still"
+              data-testid="gif-save"
+              onClick={() => void shoebox.recordGif()}
+            >
+              GIF
+            </button>
+            {clip.url ? (
+              <a href={clip.url} download={clip.filename.replace(/^shoebox/i, 'kiri')} className="sb-btn-still" data-testid="clip-save">
+                Again
+              </a>
+            ) : (
+              <button type="button" className="sb-btn-still" data-testid="clip-save" onClick={() => void shoebox.savePicture()}>
+                Image
+              </button>
+            )}
+          </div>
+        )}
         {clip.problem && (
           <p className="sb-share-hint" role="alert">
             Recording interrupted. Keep this tab open and try again.

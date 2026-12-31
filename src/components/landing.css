@@ -359,11 +359,31 @@
   background: rgba(66, 37, 29, 0.06);
 }
 
-/* 3-Tab Craft Studio Dock */
+/* 4-Tab Craft Studio Dock */
 .sb-studio-tabs {
-  flex: none; display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px;
-  padding: 8px 14px; border-bottom: 1px solid rgba(66, 37, 29, 0.10);
+  flex: none; display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px;
+  padding: 7px 12px; border-bottom: 1px solid rgba(66, 37, 29, 0.10);
   background: rgba(245, 233, 216, 0.35);
+}
+.sb-pill.sb-mobile-preview-btn { display: none; }
+.sb-music-grid {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px;
+}
+.sb-music-card {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 2px;
+  padding: 9px 10px; border-radius: 10px; cursor: pointer; text-align: left;
+  border: 1px solid var(--border-paper); background: var(--bg-ivory); color: var(--ink-brown);
+  transition: border-color 140ms ease, background-color 140ms ease, transform 120ms ease;
+}
+.sb-music-card:hover { border-color: var(--terracotta); transform: translateY(-1px); }
+.sb-music-card[aria-pressed="true"] {
+  background: var(--ink-brown); color: var(--bg-ivory); border-color: var(--ink-brown);
+}
+.sb-music-card-name { font: 700 12.5px/1.2 var(--font-sans); }
+.sb-music-card-mood { font: 500 10.5px/1.2 var(--font-sans); opacity: 0.72; }
+.sb-foot-compact {
+  display: grid; grid-template-columns: minmax(0, 1.75fr) minmax(0, 0.7fr) minmax(0, 0.85fr);
+  gap: 6px; align-items: center;
 }
 .sb-studio-tab {
   min-height: 34px; border-radius: 8px; border: 1px solid transparent;
@@ -1473,31 +1493,58 @@
 }
 
 @media (max-width: 900px) {
-  [data-view="b"] .sb-stage-shell { padding-bottom: 186px; }
+  /* Native-app Split-Viewport Mobile Studio: live preview ALWAYS pinned on top, tools scroll cleanly underneath, ZERO overlap */
+  .sb-page[data-view="b"] {
+    height: 100dvh; max-height: 100dvh; overflow: hidden;
+    display: flex; flex-direction: column;
+  }
+  .sb-page[data-view="b"] .sb-stage-shell {
+    flex: 1; min-height: 0; overflow: hidden;
+    padding: 2px 10px 8px; display: flex; flex-direction: column;
+  }
+  .sb-page[data-view="b"] .sb-editor-head:not(.is-preview-head) { display: none; }
+  .sb-page[data-view="b"] .sb-editor-head.is-preview-head { margin-bottom: 8px; }
+  .sb-page[data-view="b"] .sb-mobile-preview-btn { display: inline-flex; }
   [data-view="b"] .sb-workspace {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 18px;
+    flex: 1; min-height: 0; margin-top: 0;
+    display: flex; flex-direction: column; gap: 6px;
   }
-  [data-view="b"] .sb-plate-wrap,
-  [data-view="b"] .sb-panel { min-width: 0; max-width: 100%; }
-  [data-view="b"] .sb-plate { height: clamp(320px, 44svh, 420px); }
-  [data-view="b"] .sb-diorama-frame { width: min(360px, 78%); height: calc(100% - 20px); }
-  [data-view="b"] .frame { width: min(92%, calc(290px / var(--ratio, 0.88))); }
-  /* Unblock vertical touch scrolling everywhere over Craft Studio on Android/iOS */
-  [data-view="b"] .sb-panel { height: auto; max-height: none; overflow: visible; }
-  [data-view="b"] .sb-studio-body { overflow: visible; overscroll-behavior: auto; }
-  /* Sticky bottom Download & Music dock: always 1 tap away on phones, zero scrolling to find Download */
+  [data-view="b"] .sb-plate-wrap {
+    flex: 0 0 auto; min-width: 0; max-width: 100%;
+    display: flex; flex-direction: column; align-items: center;
+  }
+  [data-view="b"] .sb-plate { height: clamp(210px, 34dvh, 286px); }
+  [data-view="b"] .sb-workspace.is-preview .sb-plate { height: clamp(320px, 56dvh, 480px); }
+  [data-view="b"] .sb-stage-mode-pill { display: none; }
+  [data-view="b"] .sb-diorama-frame { width: min(312px, 86vw); height: calc(100% - 6px); padding: 4px; }
+  [data-view="b"] .frame { width: min(96cqw, calc(96cqh / var(--ratio, 0.88))); }
+  [data-view="b"] .sb-quick-inkwells { margin-top: 4px; padding: 4px 8px; }
+  [data-view="b"] .sb-quick-ink-btn { width: 28px; height: 28px; }
+  [data-view="b"] .sb-inkwell-dot { width: 19px; height: 19px; }
+
+  /* Bottom Sheet Tool Panel: occupies remaining viewport height cleanly with internal scroll & 1-row footer */
+  [data-view="b"] .sb-panel {
+    flex: 1; min-height: 0; height: auto; max-height: none;
+    width: 100%; min-width: 0; max-width: 100%;
+    display: flex; flex-direction: column; overflow: hidden;
+    border-radius: 18px;
+  }
+  [data-view="b"] .sb-panel-head { height: 40px; padding: 0 12px; }
+  [data-view="b"] .sb-panel-title { font-size: 14.5px; }
+  [data-view="b"] .sb-studio-tabs { padding: 5px 10px; gap: 3px; }
+  [data-view="b"] .sb-studio-tab { min-height: 30px; font-size: 12px; }
+  [data-view="b"] .sb-studio-body {
+    flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain; padding: 10px 12px 12px;
+  }
   [data-view="b"] .sb-panel-foot {
-    position: fixed; left: 0; right: 0; bottom: 0; z-index: 40;
-    border-radius: 16px 16px 0 0;
-    border-top: 1.5px solid rgba(66, 37, 29, 0.18);
-    box-shadow: 0 -8px 24px rgba(18, 12, 10, 0.18);
-    padding: 8px 12px calc(10px + env(safe-area-inset-bottom, 0px));
-    gap: 6px;
+    position: static; flex: none; border-radius: 0; box-shadow: none;
+    border-top: 1px solid rgba(66, 37, 29, 0.12);
+    padding: 8px 10px calc(8px + env(safe-area-inset-bottom, 0px));
+    gap: 4px;
   }
-  [data-view="b"] .sb-music-bar { padding: 5px 8px 6px; gap: 4px; }
-  [data-view="b"] .sb-btn-record { height: 42px; font-size: 13.5px; }
-  [data-view="b"] .sb-btn-still { height: 34px; font-size: 12.5px; }
+  [data-view="b"] .sb-btn-record { height: 40px; font-size: 13px; padding: 0 10px; }
+  [data-view="b"] .sb-btn-still { height: 40px; font-size: 12.5px; padding: 0 8px; }
 }
 
 /* ---- Dynamic Low-Spec Device Optimization (applied automatically via device-tier.ts) ---- */
@@ -1558,29 +1605,25 @@
   .sb-cmd-primary { height: 38px; padding: 0 14px; font-size: 13px; flex: 1.15; }
   .sb-collage-picker { width: 100%; box-sizing: border-box; padding: 7px; gap: 6px; }
   .sb-collage-tpl { padding: 8px 6px 7px; }
-  .sb-stage-shell { padding: 8px 16px 16px; justify-content: flex-start; }
+  [data-view="a"] .sb-stage-shell { padding: 8px 16px 16px; justify-content: flex-start; }
   .sb-hero-head h1 { font-size: clamp(28px, 8.2vw, 34px); line-height: 1.08; }
   .sb-subhead { font-size: 14.5px; line-height: 22px; }
-  .sb-workspace { margin-top: 14px; }
-  [data-view="b"] .sb-workspace { grid-template-columns: minmax(0, 1fr); gap: 16px; }
-  [data-view="b"] .sb-plate { height: 344px; }
-  [data-view="b"] .sb-diorama-frame { width: min(334px, 92vw); height: calc(100% - 10px); }
-  [data-view="b"] .frame { width: min(96cqw, calc(96cqh / var(--ratio, 0.88))); }
-  [data-view="b"] .sb-panel { height: auto; max-height: none; width: 100%; min-width: 0; }
+  [data-view="a"] .sb-workspace { margin-top: 14px; }
   .sb-editor-head { flex-direction: column; align-items: flex-start; gap: 8px; margin-bottom: 12px; }
   .sb-editor-actions { width: 100%; justify-content: space-between; }
   .sb-editor-title { font-size: 22px; white-space: normal; }
   .sb-quick-inkwells {
-    padding: 6px 10px; gap: 4px; max-width: 100%;
+    padding: 4px 8px; gap: 4px; max-width: 100%;
     overflow-x: auto; scrollbar-width: none;
   }
   .sb-quick-inkwells::-webkit-scrollbar { display: none; }
-  .sb-quick-ink-dots { gap: 5px; }
-  .sb-quick-ink-btn { width: 32px; height: 32px; flex: none; }
-  .sb-inkwell-dot { width: 22px; height: 22px; }
+  .sb-quick-ink-dots { gap: 4px; }
+  .sb-quick-ink-btn { width: 28px; height: 28px; flex: none; }
+  .sb-inkwell-dot { width: 19px; height: 19px; }
   .sb-quick-ink-label { display: none; }
-  .sb-fold-grid { grid-template-columns: repeat(3, 1fr); }
-  .sb-plate { height: 316px; border-radius: 16px; }
+  .sb-fold-grid { grid-template-columns: repeat(5, 1fr); gap: 4px; }
+  .sb-fold-card { padding: 6px 2px; font-size: 9.5px; }
+  [data-view="a"] .sb-plate { height: 316px; border-radius: 16px; }
   .sb-pine-l1, .sb-pine-r1 { width: 52px; }
   .sb-pine-l2, .sb-pine-r2, .sb-signpost, .sb-lamp { display: none; }
   .sb-cabin { left: 2%; width: 70px; bottom: 24px; }
@@ -1588,7 +1631,7 @@
   .sb-fox { left: 8%; width: 38px; bottom: 14px; }
   .sb-snowman { right: 8%; width: 38px; bottom: 14px; }
   .sb-gift { right: 1.5%; width: 24px; bottom: 14px; }
-  .sb-diorama-frame { width: min(334px, 92vw); padding: 5px; }
+  [data-view="a"] .sb-diorama-frame { width: min(334px, 92vw); padding: 5px; }
   .sb-drop-area { margin-top: 16px; }
   .sb-drop-bar { height: 52px; padding: 0 16px; }
   .sb-drop-bar-label { font-size: 15px; }
@@ -1603,7 +1646,7 @@
   .sb-nav-right { gap: 4px; }
   .sb-nav-sky-pill .sb-mode-seg { padding: 3px 8px; font-size: 11px; }
   .sb-nav-cta { padding: 0 9px; font-size: 11.5px; }
-  .sb-stage-shell { padding: 8px 12px 16px; }
+  [data-view="a"] .sb-stage-shell { padding: 8px 12px 16px; }
   .sb-quick-inkwells { padding: 5px 8px; }
   .sb-quick-ink-dots { gap: 4px; }
   .sb-quick-ink-btn { width: 30px; height: 30px; }
