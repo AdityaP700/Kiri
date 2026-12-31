@@ -305,10 +305,10 @@
   box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.14);
 }
 [data-view="b"] .sb-diorama-frame {
-  width: min(460px, 68%); height: calc(100% - 28px);
+  width: min(416px, 68%); height: calc(100% - 28px);
 }
 [data-view="b"] .frame {
-  width: min(92cqw, calc(92cqh / var(--ratio, 0.88)));
+  width: min(96cqw, calc(96cqh / var(--ratio, 0.88)));
 }
 
 /* Fix 1: Panel and card point at each other (DOM targets outlined in --terracotta 2px offset 3px) */
@@ -752,7 +752,7 @@
 /* ---- Clean, Airy Floating Keepsake Stage (no nested double-box clutter) ---- */
 .sb-diorama-frame {
   position: absolute; left: 50%; bottom: 6px; transform: translateX(-50%);
-  z-index: 8; width: min(492px, 84vw); height: calc(100% - 10px);
+  z-index: 8; width: min(378px, 88vw); height: calc(100% - 10px);
   padding: 6px;
   background: rgba(255, 252, 246, 0.94);
   border: 1px solid rgba(66, 37, 29, 0.14);
@@ -831,7 +831,7 @@
   --scale: calc(100cqw / 1080);
   position: relative; container-type: inline-size; aspect-ratio: 1 / var(--ratio, 0.88);
   width: min(100cqw, calc(100cqh / var(--ratio, 0.88))); max-height: 100cqh;
-  transform: scale(1.06);
+  transform: scale(1.09);
 }
 .box { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: pan-y; user-select: none; border-radius: 6px; }
 /* Inline clickable ribbon editor positioned directly over the painted ribbon at the bottom of the canvas */
