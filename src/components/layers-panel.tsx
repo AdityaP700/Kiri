@@ -256,6 +256,39 @@ export function LayersPanel() {
                 </button>
               ))}
             </div>
+
+            <label className="sb-sub-label" htmlFor="finish-ribbon-message">Ribbon message</label>
+            <input
+              id="finish-ribbon-message"
+              type="text"
+              className="sb-input"
+              data-testid="message"
+              dir="auto"
+              maxLength={48}
+              placeholder="Write on the ribbon…"
+              value={design.line}
+              onChange={e => void shoebox.change({ line: e.target.value }, false)}
+            />
+
+            <p className="sb-sub-label">Curated looks</p>
+            <div className="sb-chip-row" role="group" aria-label="Ready-made looks">
+              {looks.ready.map(r => {
+                const active = design.fold === r.style.fold && design.hue === r.style.hue && design.paper === r.style.paper;
+                return (
+                  <button
+                    key={r.id}
+                    type="button"
+                    className="sb-pill"
+                    data-testid={`box-${r.id}`}
+                    aria-pressed={active}
+                    onClick={() => void shoebox.applyReadyBox(r.id)}
+                  >
+                    <span className="sb-swatch-dot" data-hue={r.style.hue} aria-hidden="true" />
+                    {r.name}
+                  </button>
+                );
+              })}
+            </div>
           </div>
         )}
 
