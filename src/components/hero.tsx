@@ -131,7 +131,16 @@ export function Shoebox({ children }: { children?: ReactNode }) {
   const [previewGift, setPreviewGift] = useState(false);
   const [quickSaveOpen, setQuickSaveOpen] = useState(false);
   const [collageOpen, setCollageOpen] = useState(false);
+  const [imgState, setImgState] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
   const collageTemplateRef = useRef<CollageTemplateId>('grid');
+
+  const handleSaveImage = useCallback(async () => {
+    if (imgState === 'saving') return;
+    setImgState('saving');
+    const res = await shoebox.savePicture();
+    setImgState(res === 'error' ? 'error' : 'saved');
+    window.setTimeout(() => setImgState('idle'), 2200);
+  }, [imgState]);
   const [skyMode, setSkyMode] = useState<'day' | 'night'>('day');
   const [hlIdx, setHlIdx] = useState(0);
   const isPreview = view === 'b' && previewGift;
@@ -565,8 +574,13 @@ export function Shoebox({ children }: { children?: ReactNode }) {
                         <button type="button" className="sb-qs-btn" onClick={() => void shoebox.recordGif()}>
                           4.5s GIF
                         </button>
-                        <button type="button" className="sb-qs-btn" onClick={() => void shoebox.savePicture()}>
-                          Image
+                        <button
+                          type="button"
+                          className="sb-qs-btn"
+                          disabled={imgState === 'saving'}
+                          onClick={() => void handleSaveImage()}
+                        >
+                          {imgState === 'saving' ? 'Saving…' : imgState === 'saved' ? 'Saved ✓' : imgState === 'error' ? 'Try again' : 'Image'}
                         </button>
                       </div>
 
