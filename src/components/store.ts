@@ -1,4 +1,4 @@
-import type { Design, PixelPresetId, Progress, SampleId } from '@/engine';
+import type { Design, MusicTrackId, PixelPresetId, Progress, SampleId } from '@/engine';
 import { news, problems, steps, type ProblemKind } from '@/content/words';
 
 // Everything the page knows, except the cut paper itself (see shoebox.ts).
@@ -17,6 +17,7 @@ export type EffectKey = keyof WorldEffects;
 
 export interface ClipState {
   recording: boolean;
+  kind: 'mp4' | 'gif';
   part: number;
   url: string | null;
   filename: string;
@@ -64,8 +65,12 @@ export interface PageState {
   thumb: string | null;
   /** The same, of the photo on its way into the box. */
   flying: string | null;
-  /** 8-second clip recording & download state. */
+  /** 8-second clip or 4.5-second GIF recording & download state. */
   clip: ClipState;
+  /** Selected celebration music loop for live preview & 8s MP4 export. */
+  music: MusicTrackId;
+  /** Whether live music preview is currently playing in Craft Studio (muted by default). */
+  musicPlaying: boolean;
   news: string;
 }
 
@@ -92,11 +97,13 @@ export type Action =
   | { do: 'over'; over: boolean }
   | { do: 'helper'; helper: boolean }
   | { do: 'flying'; flying: string }
-  | { do: 'clipStart' }
+  | { do: 'clipStart'; kind?: 'mp4' | 'gif' }
   | { do: 'clipProgress'; part: number }
-  | { do: 'clipReady'; url: string; filename: string; mime: string }
+  | { do: 'clipReady'; url: string; filename: string; mime: string; kind?: 'mp4' | 'gif' }
   | { do: 'clipError'; problem: ProblemKind }
   | { do: 'clipReset' }
+  | { do: 'music'; music: MusicTrackId }
+  | { do: 'musicPlaying'; playing: boolean }
   | { do: 'news'; news: string };
 
 /** Where the scissors belong on the line. Only the download has a real number between two marks. */
@@ -107,6 +114,7 @@ export function mark(p: Progress, helper: boolean): number {
 
 export const EMPTY_CLIP: ClipState = {
   recording: false,
+  kind: 'mp4',
   part: 0,
   url: null,
   filename: 'shoebox.mp4',
@@ -172,11 +180,27 @@ export function next(s: PageState, a: Action): PageState {
     case 'over': return s.over === a.over ? s : { ...s, over: a.over };
     case 'helper': return { ...s, helper: a.helper };
     case 'flying': return s.job ? { ...s, flying: a.flying } : { ...s, thumb: a.flying };
-    case 'clipStart': return { ...s, clip: { ...EMPTY_CLIP, recording: true }, news: 'Folding your 8-second clip.' };
+    case 'clipStart': {
+      const kind = a.kind ?? 'mp4';
+      return {
+        ...s,
+        clip: { ...EMPTY_CLIP, recording: true, kind },
+        news: kind === 'gif' ? 'Folding your 4.5-second GIF.' : 'Folding your 8-second clip.',
+      };
+    }
     case 'clipProgress': return s.clip.recording ? { ...s, clip: { ...s.clip, part: a.part } } : s;
-    case 'clipReady': return { ...s, clip: { recording: false, part: 1, url: a.url, filename: a.filename, mime: a.mime, problem: null }, news: 'Your 8-second clip is ready.' };
+    case 'clipReady': {
+      const kind = a.kind ?? s.clip.kind;
+      return {
+        ...s,
+        clip: { recording: false, kind, part: 1, url: a.url, filename: a.filename, mime: a.mime, problem: null },
+        news: kind === 'gif' ? 'Your looping GIF is ready.' : 'Your 8-second clip is ready.',
+      };
+    }
     case 'clipError': return { ...s, clip: { ...EMPTY_CLIP, problem: a.problem }, news: problems[a.problem].title };
     case 'clipReset': return { ...s, clip: EMPTY_CLIP };
+    case 'music': return s.music === a.music ? s : { ...s, music: a.music, musicPlaying: a.music === 'none' ? false : s.musicPlaying };
+    case 'musicPlaying': return s.musicPlaying === a.playing ? s : { ...s, musicPlaying: a.playing };
     case 'news': return { ...s, news: a.news };
   }
 }

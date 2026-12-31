@@ -1,7 +1,7 @@
 'use client';
 import { startTransition, useCallback, useEffect, useRef, useState, ViewTransition, type ReactNode } from 'react';
 import { useAnimate } from 'motion/react-mini';
-import { isPolaroidPreset, looks, prefetchHelper, type HueId } from '@/engine';
+import { composeCollage, isPolaroidPreset, looks, prefetchHelper, type HueId } from '@/engine';
 import { Flight } from './flight';
 import { LayersPanel } from './layers-panel';
 import { Nav } from './nav';
@@ -105,6 +105,7 @@ export function Shoebox({ children }: { children?: ReactNode }) {
   const hero = useRef<HTMLElement>(null);
   const [dropBarScope, animateDropBar] = useAnimate();
   const fileInput = useRef<HTMLInputElement>(null);
+  const collageInput = useRef<HTMLInputElement>(null);
   const cameraInput = useRef<HTMLInputElement>(null);
 
   const view = useShoebox(s => s.view);
@@ -120,11 +121,13 @@ export function Shoebox({ children }: { children?: ReactNode }) {
   const boxPhase = useShoebox(s => s.box);
   const illustrated = useShoebox(s => s.illustrated);
   const pixelPreset = useShoebox(s => s.pixelPreset);
+  const clip = useShoebox(s => s.clip);
   const over = useShoebox(s => s.over);
   const news = useShoebox(s => s.news);
 
   const [from, setFrom] = useState<DOMRect | null>(null);
   const [previewGift, setPreviewGift] = useState(false);
+  const [quickSaveOpen, setQuickSaveOpen] = useState(false);
   const [skyMode, setSkyMode] = useState<'day' | 'night'>('day');
   const [hlIdx, setHlIdx] = useState(0);
   const isPreview = view === 'b' && previewGift;
@@ -212,13 +215,26 @@ export function Shoebox({ children }: { children?: ReactNode }) {
     fileInput.current?.click();
   }, [working]);
 
+  const chooseCollage = useCallback(() => {
+    if (working) return;
+    collageInput.current?.click();
+  }, [working]);
+
   usePhotoIn(give);
   useEffect(() => { document.documentElement.dataset.hue = hue; }, [hue]);
 
   const takeFile = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) give(file);
+    const list = e.target.files ? Array.from(e.target.files) : [];
     e.target.value = '';
+    if (!list.length) return;
+    if (list.length === 1) {
+      give(list[0]);
+      return;
+    }
+    void composeCollage(list.slice(0, 4)).then(
+      blob => give(blob),
+      () => give(list[0]),
+    );
   };
 
   return (
@@ -379,15 +395,52 @@ export function Shoebox({ children }: { children?: ReactNode }) {
                 <span className="sb-cmd-actions">
                   <button
                     type="button"
-                    className="sb-cmd-ghost"
+                    className="sb-cmd-dice"
+                    aria-label="Surprise me with a random postcard"
+                    title="Surprise me"
                     onClick={() => void shoebox.surpriseMe()}
                     disabled={working}
                   >
-                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                      <path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z" />
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <rect x="3" y="3" width="18" height="18" rx="4" />
+                      <circle cx="8.5" cy="8.5" r="1.2" fill="currentColor" stroke="none" />
+                      <circle cx="15.5" cy="8.5" r="1.2" fill="currentColor" stroke="none" />
+                      <circle cx="12" cy="12" r="1.2" fill="currentColor" stroke="none" />
+                      <circle cx="8.5" cy="15.5" r="1.2" fill="currentColor" stroke="none" />
+                      <circle cx="15.5" cy="15.5" r="1.2" fill="currentColor" stroke="none" />
                     </svg>
-                    <span>Surprise</span>
                   </button>
+                  {!working && (
+                    <button
+                      type="button"
+                      className="sb-cmd-ghost"
+                      title="Pick 2 to 4 photos to fold into a collage"
+                      onClick={chooseCollage}
+                    >
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                        <rect x="3" y="3" width="8" height="8" rx="1.5" />
+                        <rect x="13" y="3" width="8" height="8" rx="1.5" />
+                        <rect x="3" y="13" width="8" height="8" rx="1.5" />
+                        <rect x="13" y="13" width="8" height="8" rx="1.5" />
+                      </svg>
+                      <span>Collage</span>
+                    </button>
+                  )}
+                  {!working && (
+                    <button
+                      type="button"
+                      className={`sb-cmd-ghost sb-cmd-dl ${quickSaveOpen || clip.recording ? 'is-active' : ''}`}
+                      aria-expanded={quickSaveOpen || clip.recording}
+                      onClick={() => setQuickSaveOpen(v => !v)}
+                    >
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                        <polyline points="7 10 12 15 17 10" />
+                        <line x1="12" y1="15" x2="12" y2="3" />
+                      </svg>
+                      <span>Download</span>
+                    </button>
+                  )}
                   {boxPhase === 'open' && !working && (
                     <button
                       type="button"
@@ -399,6 +452,42 @@ export function Shoebox({ children }: { children?: ReactNode }) {
                   )}
                 </span>
               </div>
+
+              {/* Inline post-upload status highlight (not a pop-up): change photo, download, or customize */}
+              {photo === 'mine' && !working && (
+                <p className="sb-uploaded-hint" role="status">
+                  <mark className="sb-inline-mark">Photo ready</mark>{' '}
+                  <button type="button" className="sb-inline-link" onClick={() => setQuickSaveOpen(true)}>Download</button>
+                  {' · '}
+                  <button type="button" className="sb-inline-link" onClick={() => goToView('b')}>Customize</button>
+                  {' · '}
+                  <button type="button" className="sb-inline-link" onClick={choose}>Change photo</button>
+                </p>
+              )}
+
+              {/* Inline Quick-Save drawer right on the homepage (zero navigation required) */}
+              {(quickSaveOpen || clip.recording) && !working && (
+                <div className="sb-quick-save" role="region" aria-label="Quick download options">
+                  {clip.recording ? (
+                    <div className="sb-quick-save-progress">
+                      <span>{clip.kind === 'gif' ? 'Folding GIF…' : 'Folding 8s video…'} {Math.round(clip.part * 100)}%</span>
+                      <button type="button" className="sb-clip-stop" onClick={() => shoebox.stopClip()}>Stop</button>
+                    </div>
+                  ) : (
+                    <>
+                      <button type="button" className="sb-qs-btn is-primary" onClick={() => void shoebox.recordClip()}>
+                        8s Video (with music)
+                      </button>
+                      <button type="button" className="sb-qs-btn" onClick={() => void shoebox.recordGif()}>
+                        4.5s GIF
+                      </button>
+                      <button type="button" className="sb-qs-btn" onClick={() => void shoebox.savePicture()}>
+                        Image
+                      </button>
+                    </>
+                  )}
+                </div>
+              )}
             </div>
 
             <PostcardShelf disabled={working} />
@@ -406,7 +495,8 @@ export function Shoebox({ children }: { children?: ReactNode }) {
         )}
 
         {/* Hidden native file pickers (always mounted for keyboard, mobile & privacy tests) */}
-        <input ref={fileInput} hidden type="file" accept="image/*,.heic,.heif" data-testid="photo-input" aria-label="Choose a photo" onChange={takeFile} />
+        <input ref={fileInput} hidden type="file" multiple accept="image/*,.heic,.heif" data-testid="photo-input" aria-label="Choose a photo" onChange={takeFile} />
+        <input ref={collageInput} hidden type="file" multiple accept="image/*,.heic,.heif" data-testid="collage-input" aria-label="Choose 2 to 4 photos for a collage" onChange={takeFile} />
         <input ref={cameraInput} hidden type="file" accept="image/*" capture="environment" data-testid="camera-input" aria-label="Take a photo" onChange={takeFile} />
 
         {over && <div className="sb-over-band" aria-hidden="true" />}

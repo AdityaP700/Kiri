@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useRef } from 'react';
+import { applyPerfTier, detectDeviceTier, TIER_BUDGET, type DeviceTier } from '../device-tier';
 import type { WorldEffects } from '../store';
 
 /**
@@ -427,6 +428,12 @@ export function WinterCanvas({
       ctx.restore();
     };
 
+    let tier: DeviceTier = detectDeviceTier();
+    applyPerfTier(tier);
+    let minFrameMs = TIER_BUDGET[tier].minFrameMs;
+    let activeFlakeCount = Math.max(16, Math.round(flakes.length * TIER_BUDGET[tier].flakeRatio));
+    let slowFrames = 0;
+
     const drawFrame = (dt: number) => {
       const { effects: fx, mode: m } = stateRef.current;
       const isNight = m === 'night';
@@ -686,7 +693,8 @@ export function WinterCanvas({
       // 6. Pixel Snowfall (grounded at snow line)
       if (fx.snowfall && !reduced) {
         ctx.fillStyle = isNight ? 'rgba(235, 245, 255, 0.88)' : 'rgba(255, 253, 248, 0.92)';
-        for (const f of flakes) {
+        for (let fi = 0; fi < activeFlakeCount; fi++) {
+          const f = flakes[fi];
           f.y += f.vy * dt;
           f.x += (f.vx + Math.sin(loopAngle + f.phase) * 5) * dt;
           if (f.y > f.groundY) {
@@ -733,7 +741,22 @@ export function WinterCanvas({
         lastTs = now;
         return;
       }
-      const dt = Math.min(0.05, (now - lastTs) / 1000);
+      const deltaMs = now - lastTs;
+      if (minFrameMs && deltaMs < minFrameMs) return;
+      // Dynamic runtime guard: if a high/mid device sustains >44ms frames (22fps), step down one tier smoothly.
+      if (tier !== 'low' && deltaMs > 44 && deltaMs < 250) {
+        slowFrames++;
+        if (slowFrames >= 24) {
+          tier = tier === 'high' ? 'mid' : 'low';
+          applyPerfTier(tier);
+          minFrameMs = TIER_BUDGET[tier].minFrameMs;
+          activeFlakeCount = Math.max(16, Math.round(flakes.length * TIER_BUDGET[tier].flakeRatio));
+          slowFrames = 0;
+        }
+      } else if (slowFrames > 0) {
+        slowFrames--;
+      }
+      const dt = Math.min(0.06, deltaMs / 1000);
       lastTs = now;
       drawFrame(dt);
     };

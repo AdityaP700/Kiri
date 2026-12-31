@@ -1,10 +1,13 @@
 import type { Depth } from './cut';
 import { canRecord, clip, picture, record } from './clip';
+import { composeCollage } from './collage';
 import { depthOf, helperReady, NEWER } from './depth';
 import { draw, seal, size } from './draw';
 import { fonts } from './fonts';
+import { recordGif } from './gif';
 import { helperTotalBytes, prefetchHelper } from './helper';
 import { looks } from './looks';
+import { MUSIC_TRACKS, MUSIC_TRACK_LIST, loadMusicTrack, type MusicTrack, type MusicTrackId, type PlayableMusicId } from './music';
 import { blankCanvas, free, loadImage, openPhoto, pen, print } from './photo';
 import { PIXEL_PRESETS, PIXEL_PRESET_LIST, type PixelArtPresetId, type PixelPresetId } from './pixelize';
 import { isPolaroidPreset, POLAROID_PRESETS, POLAROID_PRESET_LIST, type PolaroidPresetId } from './polaroid';
@@ -14,9 +17,10 @@ import type { Design, Engine, Progress, SampleId, Scene } from './types';
 
 export * from './types';
 export {
-  looks, helperTotalBytes, prefetchHelper,
+  looks, helperTotalBytes, prefetchHelper, composeCollage,
   PIXEL_PRESETS, PIXEL_PRESET_LIST, type PixelArtPresetId, type PixelPresetId,
   isPolaroidPreset, POLAROID_PRESETS, POLAROID_PRESET_LIST, type PolaroidPresetId,
+  MUSIC_TRACKS, MUSIC_TRACK_LIST, loadMusicTrack, type MusicTrack, type MusicTrackId, type PlayableMusicId,
 };
 
 let running: AbortController | null = null;
@@ -92,6 +96,12 @@ export const engine: Engine = {
   async record(scene, design, on, signal, options) {
     let release = () => {};
     try { release = ours(scene).hold(); return await record(ours(scene), design, on, signal, options); }
+    catch (e) { throw asEngineError(e); }
+    finally { release(); }
+  },
+  async gif(scene, design, on, signal, options) {
+    let release = () => {};
+    try { release = ours(scene).hold(); await fonts(); return await recordGif(ours(scene), design, on, signal, options); }
     catch (e) { throw asEngineError(e); }
     finally { release(); }
   },

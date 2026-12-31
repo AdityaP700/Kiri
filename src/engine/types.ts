@@ -83,6 +83,8 @@ export interface Seal { x: number; y: number; r: number }
 export interface RecordOptions {
   /** Small paper tag in the corner of the clip. Missing or empty leaves it out. */
   mark?: string;
+  /** Optional bundled warm celebration loop to mux into the 8s MP4 and drive subtle beat-synced wobble. */
+  music?: 'none' | 'starlight' | 'heartwarming' | 'morning' | 'wish';
 }
 
 /** Colours of one set, as CSS hex strings. */
@@ -151,10 +153,15 @@ export interface Engine {
   fonts(): Promise<void>;
 
   /** The view at second t of the clip. clip(0) equals clip(8). */
-  clip(t: number): View;
+  clip(t: number, bpm?: number): View;
   /** What this browser can record, or null for none. */
   canRecord(): 'mp4' | 'webm' | null;
   record(
+    scene: Scene, design: Design, on: (part: number) => void,
+    signal?: AbortSignal, options?: RecordOptions,
+  ): Promise<File>;
+  /** A 4.5-second looping animated GIF (480px wide) that unwraps and gently wobbles, ideal for WhatsApp/X. */
+  gif?(
     scene: Scene, design: Design, on: (part: number) => void,
     signal?: AbortSignal, options?: RecordOptions,
   ): Promise<File>;
