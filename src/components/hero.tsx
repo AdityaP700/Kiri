@@ -153,8 +153,12 @@ export function Shoebox({ children }: { children?: ReactNode }) {
     });
   }, []);
 
-  // Idle prefetch of the 41 MB cutter after first paint (no UI change).
+  // Idle prefetch of the 41 MB cutter after first paint on fast desktop/Wi-Fi only.
+  // Skipped on mobile/Save-Data so we never saturate mobile bandwidth or race a real photo drop.
   useEffect(() => {
+    const nav = navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } };
+    const isCoarse = window.matchMedia?.('(pointer: coarse)').matches ?? false;
+    if (nav.connection?.saveData || isCoarse || (nav.connection?.effectiveType && nav.connection.effectiveType !== '4g')) return;
     const ric = (window as unknown as { requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number }).requestIdleCallback;
     const cancelRic = (window as unknown as { cancelIdleCallback?: (id: number) => void }).cancelIdleCallback;
     if (ric) {

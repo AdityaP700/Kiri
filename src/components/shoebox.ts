@@ -11,7 +11,12 @@ import { createStore, EMPTY_CLIP, type EffectKey } from './store';
 
 export const KEPT = 'shoebox-design';
 const PEEK = .18;
-const SAMPLES: readonly SampleId[] = ['alps', 'fuji', 'santorini', 'venice', 'jaipur', 'nyc', 'singapore', 'paris', 'kyoto'];
+const SAMPLES: readonly SampleId[] = [
+  'alps', 'konark', 'agra', 'kashmir', 'mumbai', 'kerala', 'jaipur', 'hyderabad',
+  'delhi', 'varanasi', 'kolkata', 'chennai', 'karnataka', 'meghalaya', 'arunachal',
+  'guwahati', 'manipur', 'mizoram', 'mp', 'jharkhand',
+  'fuji', 'santorini', 'venice', 'nyc', 'singapore', 'paris', 'kyoto',
+];
 const DEFAULT_SAMPLE: SampleId = 'alps';
 
 const SAMPLE_GREETINGS: Readonly<Record<SampleId, string>> = {
@@ -24,6 +29,24 @@ const SAMPLE_GREETINGS: Readonly<Record<SampleId, string>> = {
   venice: 'Greetings from Venice',
   fuji: 'Views of Mount Fuji',
   jaipur: 'Greetings from Jaipur',
+  konark: 'Greetings from Konark',
+  delhi: 'Red Fort, Delhi',
+  agra: 'Taj Mahal, Agra',
+  mumbai: 'Greetings from Mumbai',
+  chennai: 'Shore Temple, Tamil Nadu',
+  hyderabad: 'Charminar, Hyderabad',
+  karnataka: 'Hampi, Karnataka',
+  kerala: 'Kerala Backwaters',
+  kashmir: 'Dal Lake, Kashmir',
+  guwahati: 'Greetings from Guwahati',
+  arunachal: 'Tawang, Arunachal',
+  mizoram: 'Reiek Hills, Mizoram',
+  meghalaya: 'Dawki, Meghalaya',
+  manipur: 'Loktak Lake, Manipur',
+  kolkata: 'Greetings from Kolkata',
+  varanasi: 'Evenings in Varanasi',
+  mp: 'Sanchi, Madhya Pradesh',
+  jharkhand: 'Hundru Falls, Jharkhand',
   house: 'Happy New Year',
   boats: 'Wish You Were Here',
   coffee: 'Thinking of You',
