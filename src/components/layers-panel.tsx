@@ -19,7 +19,7 @@ const EFFECT_ITEMS: readonly { key: EffectKey; label: string }[] = [
 
 const COUNTS: readonly Design['count'][] = [0, 2, 3, 4, 5, 6];
 
-type StudioTab = 'details' | 'paper' | 'finish' | 'music';
+type StudioTab = 'details' | 'paper' | 'finish';
 
 /** Crisp miniature origami fold geometry icons so users see the fold shape before clicking. */
 function FoldIcon({ id }: { id: FoldId }) {
@@ -93,7 +93,7 @@ export function LayersPanel({ onTogglePreview }: { onTogglePreview?: () => void 
 
   const selectTab = (nextTab: StudioTab) => {
     setTab(nextTab);
-    shoebox.setFocus(nextTab === 'finish' ? 'style' : nextTab === 'paper' ? 'frame' : nextTab === 'details' ? 'text' : null);
+    shoebox.setFocus(nextTab === 'finish' ? 'style' : nextTab === 'paper' ? 'frame' : 'text');
   };
 
   const toggleDeco = (id: DecorationId) => {
@@ -136,7 +136,7 @@ export function LayersPanel({ onTogglePreview }: { onTogglePreview?: () => void 
         </div>
       </div>
 
-      {/* 4-Tab Studio Dock: Details -> Paper -> Finish -> Music */}
+      {/* 3-Tab Studio Dock: Details -> Paper -> Finish */}
       <div className="sb-studio-tabs" role="tablist" aria-label="Customization sections">
         <button
           type="button"
@@ -166,16 +166,6 @@ export function LayersPanel({ onTogglePreview }: { onTogglePreview?: () => void 
           onClick={() => selectTab('finish')}
         >
           Finish
-        </button>
-        <button
-          type="button"
-          role="tab"
-          data-testid="tab-music"
-          className="sb-studio-tab"
-          aria-selected={tab === 'music'}
-          onClick={() => selectTab('music')}
-        >
-          Music
         </button>
       </div>
 
@@ -268,6 +258,46 @@ export function LayersPanel({ onTogglePreview }: { onTogglePreview?: () => void 
                 >
                   <FoldIcon id={id} />
                   <span>{label}</span>
+                </button>
+              ))}
+            </div>
+
+            <div className="sb-music-head" style={{ marginTop: 4 }}>
+              <p className="sb-sub-label" style={{ margin: 0 }}>
+                {music === 'none' ? 'Video music · Silent' : `Video music · ${MUSIC_TRACKS[music].mood}`}
+              </p>
+              <button
+                type="button"
+                className="sb-music-play"
+                data-testid="music-preview"
+                aria-pressed={musicPlaying}
+                onClick={() => shoebox.toggleMusicPreview()}
+              >
+                {musicPlaying ? 'Pause' : 'Preview'}
+              </button>
+            </div>
+            <div className="sb-music-grid" role="group" aria-label="Celebration soundtracks">
+              <button
+                type="button"
+                className="sb-music-card"
+                data-testid="music-none"
+                aria-pressed={music === 'none'}
+                onClick={() => shoebox.setMusic('none')}
+              >
+                <span className="sb-music-card-name">Silent</span>
+                <span className="sb-music-card-mood">No audio track</span>
+              </button>
+              {MUSIC_TRACK_LIST.map(t => (
+                <button
+                  key={t.id}
+                  type="button"
+                  className="sb-music-card"
+                  data-testid={`music-${t.id}`}
+                  aria-pressed={music === t.id}
+                  onClick={() => shoebox.setMusic(t.id, true)}
+                >
+                  <span className="sb-music-card-name">{t.name}</span>
+                  <span className="sb-music-card-mood">{t.mood}</span>
                 </button>
               ))}
             </div>
@@ -414,49 +444,6 @@ export function LayersPanel({ onTogglePreview }: { onTogglePreview?: () => void 
                   </button>
                 );
               })}
-            </div>
-          </div>
-        )}
-        {tab === 'music' && (
-          <div className="sb-studio-section">
-            <div className="sb-music-head">
-              <p className="sb-sub-label" style={{ margin: 0 }}>
-                {music === 'none' ? 'Video soundtrack · Silent' : `Video soundtrack · ${MUSIC_TRACKS[music].mood}`}
-              </p>
-              <button
-                type="button"
-                className="sb-music-play"
-                data-testid="music-preview"
-                aria-pressed={musicPlaying}
-                onClick={() => shoebox.toggleMusicPreview()}
-              >
-                {musicPlaying ? 'Pause' : 'Preview'}
-              </button>
-            </div>
-            <div className="sb-music-grid" role="group" aria-label="Celebration soundtracks">
-              <button
-                type="button"
-                className="sb-music-card"
-                data-testid="music-none"
-                aria-pressed={music === 'none'}
-                onClick={() => shoebox.setMusic('none')}
-              >
-                <span className="sb-music-card-name">Silent</span>
-                <span className="sb-music-card-mood">No audio track</span>
-              </button>
-              {MUSIC_TRACK_LIST.map(t => (
-                <button
-                  key={t.id}
-                  type="button"
-                  className="sb-music-card"
-                  data-testid={`music-${t.id}`}
-                  aria-pressed={music === t.id}
-                  onClick={() => shoebox.setMusic(t.id, true)}
-                >
-                  <span className="sb-music-card-name">{t.name}</span>
-                  <span className="sb-music-card-mood">{t.mood}</span>
-                </button>
-              ))}
             </div>
           </div>
         )}
