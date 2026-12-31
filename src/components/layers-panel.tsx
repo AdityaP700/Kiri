@@ -499,6 +499,19 @@ export function LayersPanel({ onTogglePreview }: { onTogglePreview?: () => void 
             </button>
           </div>
         )}
+        {clip.url && !clip.recording && (
+          <div className="sb-clip-ready" role="status">
+            <span>✓ {clip.kind === 'gif' ? 'GIF' : 'Video'} ready</span>
+            <span className="sb-clip-ready-actions">
+              <a href={clip.url} download={clip.filename} className="sb-clip-ready-link">
+                Download
+              </a>
+              <button type="button" className="sb-clip-ready-close" aria-label="Dismiss" onClick={() => shoebox.stopClip()}>
+                ×
+              </button>
+            </span>
+          </div>
+        )}
         {clip.problem && (
           <p className="sb-share-hint" role="alert">
             Recording interrupted. Keep this tab open and try again.

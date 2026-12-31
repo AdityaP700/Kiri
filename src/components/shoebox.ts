@@ -96,13 +96,30 @@ function triggerDownload(url: string, filename: string): void {
   setTimeout(() => a.remove(), 1500);
 }
 
-/** Detect iOS Safari and social in-app WebViews (X, Instagram, FB, etc.) where a.download on blob: URLs silently fails. */
+/** Detect iOS Safari and social in-app WebViews (X/Twitter, Instagram, FB, Android WebView) where a.download on blob: URLs silently fails. */
 function isIOSOrInAppBrowser(): boolean {
   if (typeof navigator === 'undefined') return false;
   const ua = navigator.userAgent || '';
   const isIOS = /iP(hone|ad|od)/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-  const isInApp = /\b(Twitter|Instagram|FBAN|FBAV|Line|Snapchat|MicroMessenger|LinkedInApp)\b/i.test(ua);
+  const isInApp = /\b(wv|Twitter|TwitterAndroid|Instagram|FBAN|FBAV|Line|Snapchat|MicroMessenger|LinkedInApp)\b/i.test(ua);
   return isIOS || isInApp;
+}
+
+/** Try native share sheet on iOS/in-app browsers (which gives "Save" directly), otherwise trigger browser file download. */
+async function deliverFile(file: File, url: string, title: string): Promise<'saved' | 'shared'> {
+  if (isIOSOrInAppBrowser()) {
+    const nav = navigator as Navigator & { canShare?: (data: ShareData) => boolean };
+    if (typeof nav.share === 'function' && nav.canShare?.({ files: [file] })) {
+      try {
+        await nav.share({ files: [file], title });
+        return 'shared';
+      } catch (e) {
+        if ((e as Error)?.name === 'AbortError') return 'saved';
+      }
+    }
+  }
+  triggerDownload(url, file.name);
+  return 'saved';
 }
 
 export interface ShoeboxTools {
@@ -617,9 +634,10 @@ export function createShoebox({ engine, pixelize, thumb = thumbOf, finish = 400 
         }, job.signal, { music });
         if (job.signal.aborted) return;
         const filename = file.name.replace(/^shoebox/i, 'kiri');
-        const url = URL.createObjectURL(file);
-        store.send({ do: 'clipReady', url, filename, mime: file.type, kind: 'mp4' });
-        triggerDownload(url, filename);
+        const renamed = new File([file], filename, { type: file.type });
+        const url = URL.createObjectURL(renamed);
+        store.send({ do: 'clipReady', url, filename, mime: renamed.type, kind: 'mp4' });
+        await deliverFile(renamed, url, 'Kiri keepsake video');
         store.send({ do: 'news', news: `Saved ${filename}.` });
       } catch (e) {
         if (job.signal.aborted) return;
@@ -645,9 +663,10 @@ export function createShoebox({ engine, pixelize, thumb = thumbOf, finish = 400 
         }, job.signal, { music });
         if (job.signal.aborted) return;
         const filename = file.name.replace(/^shoebox/i, 'kiri');
-        const url = URL.createObjectURL(file);
-        store.send({ do: 'clipReady', url, filename, mime: file.type, kind: 'gif' });
-        triggerDownload(url, filename);
+        const renamed = new File([file], filename, { type: file.type || 'image/gif' });
+        const url = URL.createObjectURL(renamed);
+        store.send({ do: 'clipReady', url, filename, mime: renamed.type, kind: 'gif' });
+        await deliverFile(renamed, url, 'Kiri keepsake GIF');
         store.send({ do: 'news', news: `Saved ${filename}.` });
       } catch (e) {
         if (job.signal.aborted) return;
@@ -673,26 +692,11 @@ export function createShoebox({ engine, pixelize, thumb = thumbOf, finish = 400 
         const filename = raw.name.replace(/^shoebox/i, 'kiri');
         const file = new File([raw], filename, { type: raw.type || 'image/png' });
 
-        // On iOS Safari and X/Instagram in-app browsers, a.download on blob: URLs is ignored;
-        // Web Share Level 2 opens the native sheet with "Save Image" straight to Photos.
-        if (isIOSOrInAppBrowser()) {
-          const nav = navigator as Navigator & { canShare?: (data: ShareData) => boolean };
-          if (typeof nav.share === 'function' && nav.canShare?.({ files: [file] })) {
-            try {
-              await nav.share({ files: [file], title: 'Kiri keepsake' });
-              store.send({ do: 'news', news: `Saved ${filename}.` });
-              return 'shared';
-            } catch (e) {
-              if ((e as Error)?.name === 'AbortError') return 'saved';
-            }
-          }
-        }
-
         const url = URL.createObjectURL(file);
-        triggerDownload(url, filename);
+        const outcome = await deliverFile(file, url, 'Kiri keepsake');
         store.send({ do: 'news', news: `Saved ${filename}.` });
         setTimeout(() => URL.revokeObjectURL(url), 60_000);
-        return 'saved';
+        return outcome;
       } catch {
         store.send({ do: 'news', news: 'Could not save image. Please try again.' });
         return 'error';
