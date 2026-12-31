@@ -16,7 +16,7 @@ export interface PolaroidPreset {
   tagline: string;
   /** Gentle S-curve strength (0..1). */
   sCurve: number;
-  /** Lifted matte black floor (0..0.15). */
+  /** Lifted matte black floor (0..0.18). */
   blackFloor: number;
   /** Creamy paper highlight ceiling (0.9..1). */
   whiteCeil: number;
@@ -28,11 +28,13 @@ export interface PolaroidPreset {
   shShift: readonly [number, number, number];
   /** Midtone RGB shift. */
   midShift: readonly [number, number, number];
-  /** Analog grain overlay opacity (0..0.18). */
+  /** Analog grain overlay opacity (0..0.22). */
   grainAlpha: number;
   /** Warmth of cardstock paper tint. */
   cardTop: string;
   cardBottom: string;
+  /** Corner analog light-leak rgba (soft warm vintage film burn). */
+  leakColor: string;
   /** Subtle quartz date stamp color inside aperture. */
   stampColor: string;
 }
@@ -41,50 +43,53 @@ export const POLAROID_PRESETS: Readonly<Record<PolaroidPresetId, PolaroidPreset>
   polaroid600: {
     id: 'polaroid600',
     name: '600 Classic',
-    tagline: 'Creamy highlights, lifted matte blacks, subtle teal shadows',
-    sCurve: 0.28,
-    blackFloor: 0.068,
-    whiteCeil: 0.965,
-    saturation: 0.87,
-    hiShift: [0.048, 0.022, -0.052],
-    shShift: [-0.022, 0.014, 0.036],
-    midShift: [0.012, 0.010, -0.008],
-    grainAlpha: 0.085,
-    cardTop: '#faf6ee',
-    cardBottom: '#efe8da',
-    stampColor: 'rgba(232, 128, 68, 0.72)',
+    tagline: 'Creamy golden highlights, faded matte blacks, teal-cool shadows',
+    sCurve: 0.36,
+    blackFloor: 0.105,
+    whiteCeil: 0.955,
+    saturation: 0.80,
+    hiShift: [0.088, 0.044, -0.095],
+    shShift: [-0.042, 0.036, 0.068],
+    midShift: [0.022, 0.018, -0.018],
+    grainAlpha: 0.135,
+    cardTop: '#fcf8f0',
+    cardBottom: '#ebe2d0',
+    leakColor: 'rgba(255, 146, 74, 0.22)',
+    stampColor: 'rgba(255, 118, 48, 0.88)',
   },
   polaroidSx70: {
     id: 'polaroidSx70',
     name: 'SX-70 Warm',
-    tagline: 'Golden amber highlights, velvety shadows, nostalgic depth',
-    sCurve: 0.36,
-    blackFloor: 0.082,
-    whiteCeil: 0.955,
-    saturation: 0.82,
-    hiShift: [0.068, 0.030, -0.078],
-    shShift: [0.018, 0.004, -0.012],
-    midShift: [0.024, 0.010, -0.022],
-    grainAlpha: 0.105,
-    cardTop: '#f8f2e6',
-    cardBottom: '#ebe1ce',
-    stampColor: 'rgba(224, 114, 54, 0.76)',
+    tagline: 'Rich amber highlights, deep velvety shadows, nostalgic light leak',
+    sCurve: 0.46,
+    blackFloor: 0.122,
+    whiteCeil: 0.942,
+    saturation: 0.74,
+    hiShift: [0.125, 0.056, -0.135],
+    shShift: [0.036, 0.012, -0.028],
+    midShift: [0.048, 0.018, -0.044],
+    grainAlpha: 0.16,
+    cardTop: '#faf3e4',
+    cardBottom: '#e5d8bf',
+    leakColor: 'rgba(255, 118, 52, 0.30)',
+    stampColor: 'rgba(255, 102, 36, 0.92)',
   },
   polaroidInstax: {
     id: 'polaroidInstax',
     name: 'Instax Pastel',
-    tagline: 'Airy high-key contrast, soft blush midtones, clean skin',
-    sCurve: 0.20,
-    blackFloor: 0.048,
+    tagline: 'Dreamy high-key contrast, rosy cream midtones, airy pastels',
+    sCurve: 0.24,
+    blackFloor: 0.082,
     whiteCeil: 0.985,
-    saturation: 0.90,
-    hiShift: [0.028, 0.016, -0.016],
-    shShift: [-0.012, 0.008, 0.026],
-    midShift: [0.018, 0.006, 0.012],
-    grainAlpha: 0.06,
-    cardTop: '#fcfaf6',
-    cardBottom: '#f2eee6',
-    stampColor: 'rgba(218, 126, 98, 0.66)',
+    saturation: 0.84,
+    hiShift: [0.062, 0.032, 0.018],
+    shShift: [-0.018, 0.024, 0.058],
+    midShift: [0.042, 0.014, 0.032],
+    grainAlpha: 0.10,
+    cardTop: '#fdfbf8',
+    cardBottom: '#f0eae0',
+    leakColor: 'rgba(255, 168, 196, 0.22)',
+    stampColor: 'rgba(242, 114, 96, 0.84)',
   },
 };
 

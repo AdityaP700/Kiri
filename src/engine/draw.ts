@@ -167,21 +167,25 @@ function paint(g: CanvasRenderingContext2D, S: Stack, D: Design, v: View): void 
   const pTop = RIM + (50 - RIM) * polK;
   const pChin = RIM + (152 - RIM) * polK;
   if (pol) {
-    // Tactile off-white Polaroid cardstock body expanding cleanly from the folded envelope
+    // Tactile off-white Polaroid cardstock body popping cleanly off the mat with rich lifted shadow
     g.save();
-    g.shadowColor = INK(.22); g.shadowBlur = 20 * fit; g.shadowOffsetX = 4 * fit; g.shadowOffsetY = 9 * fit;
+    g.shadowColor = INK(.34); g.shadowBlur = 32 * fit; g.shadowOffsetX = 6 * fit; g.shadowOffsetY = 14 * fit;
     const cardGrad = g.createLinearGradient(l - pSide, t - pTop, r + pSide, b + pChin);
     cardGrad.addColorStop(0, pol.cardTop);
     cardGrad.addColorStop(1, pol.cardBottom);
     g.fillStyle = cardGrad;
     g.beginPath(); g.roundRect(l - pSide, t - pTop, OW + pSide * 2, OH + pTop + pChin, 6); g.fill();
     g.restore();
-    // Subtle crisp paper rim highlight
+    // Subtle Polaroid chemical-pod embossed bottom seam + crisp paper rim
     g.save();
-    g.strokeStyle = 'rgba(255,255,255,0.68)'; g.lineWidth = 2;
-    g.beginPath(); g.roundRect(l - pSide + 1, t - pTop + 1, OW + pSide * 2 - 2, OH + pTop + pChin - 2, 5); g.stroke();
-    g.strokeStyle = INK(.10); g.lineWidth = 1.5;
+    g.strokeStyle = 'rgba(255,255,255,0.82)'; g.lineWidth = 2.5;
+    g.beginPath(); g.roundRect(l - pSide + 1.5, t - pTop + 1.5, OW + pSide * 2 - 3, OH + pTop + pChin - 3, 5); g.stroke();
+    g.strokeStyle = INK(.20); g.lineWidth = 2;
     g.beginPath(); g.roundRect(l - pSide, t - pTop, OW + pSide * 2, OH + pTop + pChin, 6); g.stroke();
+    if (polK > 0.4) {
+      g.strokeStyle = INK(.07); g.lineWidth = 2;
+      g.beginPath(); g.moveTo(l - pSide + 16, b + pChin - 18); g.lineTo(r + pSide - 16, b + pChin - 18); g.stroke();
+    }
     g.restore();
   } else {
     g.fillStyle = L.rim; g.beginPath(); g.roundRect(l - RIM, t - RIM, OW + RIM * 2, OH + RIM * 2, 6); g.fill();
@@ -383,46 +387,57 @@ function paint(g: CanvasRenderingContext2D, S: Stack, D: Design, v: View): void 
     const beside = g.createLinearGradient(l, 0, l + 44, 0); beside.addColorStop(0, INK(.32)); beside.addColorStop(1, INK(0)); g.fillStyle = beside; g.fillRect(l, t, 44, OH);
 
     if (pol) {
-      // Soft radial instant-film vignette inside photo aperture
+      // Rich radial instant-film vignette inside photo aperture
       const rad = Math.hypot(OW, OH) * 0.56;
-      const vig = g.createRadialGradient(cx, cy, rad * 0.48, cx, cy, rad);
-      vig.addColorStop(0, 'rgba(20,12,8,0)');
-      vig.addColorStop(1, 'rgba(20,12,8,0.22)');
+      const vig = g.createRadialGradient(cx, cy, rad * 0.42, cx, cy, rad);
+      vig.addColorStop(0, 'rgba(18,10,6,0)');
+      vig.addColorStop(0.75, 'rgba(18,10,6,0.10)');
+      vig.addColorStop(1, 'rgba(18,10,6,0.36)');
       g.fillStyle = vig; g.fillRect(l, t, OW, OH);
 
-      // Subtle parallax glossy instant-film sheen
-      const sheenX = cx + v.x * 160;
-      const sheen = g.createLinearGradient(sheenX - OW * 0.55, t, sheenX + OW * 0.45, b);
+      // Organic warm analog film light-leak along top-left corner
+      const leak = g.createRadialGradient(l + OW * 0.06, t + OH * 0.08, 12, l + OW * 0.06, t + OH * 0.08, OW * 0.58);
+      leak.addColorStop(0, pol.leakColor);
+      leak.addColorStop(1, 'rgba(255,140,70,0)');
+      g.save();
+      g.globalCompositeOperation = 'screen';
+      g.fillStyle = leak; g.fillRect(l, t, OW, OH);
+      g.restore();
+
+      // Parallax glossy instant-film sheen gliding as you tilt
+      const sheenX = cx + v.x * 180;
+      const sheen = g.createLinearGradient(sheenX - OW * 0.52, t, sheenX + OW * 0.42, b);
       sheen.addColorStop(0, 'rgba(255,255,255,0)');
-      sheen.addColorStop(0.46, 'rgba(255,255,255,0.075)');
-      sheen.addColorStop(0.54, 'rgba(255,255,255,0)');
+      sheen.addColorStop(0.45, 'rgba(255,255,255,0.12)');
+      sheen.addColorStop(0.55, 'rgba(255,255,255,0)');
       sheen.addColorStop(1, 'rgba(255,255,255,0)');
       g.fillStyle = sheen; g.fillRect(l, t, OW, OH);
 
       // Authentic instant-film "developing" milky wash clearing as box opens
       const dev = smooth(clamp((v.open - .12) / .88));
-      const haze = (1 - dev) ** 1.6 * 0.80;
+      const haze = (1 - dev) ** 1.5 * 0.86;
       if (haze > 0.01) {
-        g.fillStyle = `rgba(210, 218, 212, ${haze.toFixed(3)})`;
+        g.fillStyle = `rgba(208, 218, 210, ${haze.toFixed(3)})`;
         g.fillRect(l, t, OW, OH);
       }
 
-      // Subtle amber quartz date stamp at bottom-right of aperture
+      // Glowing vintage amber quartz date stamp at bottom-right of aperture
       if (S.polaroid?.dateStamp && dev > 0.5) {
         g.save();
         g.globalAlpha = smooth(clamp((dev - .5) / .5));
-        g.font = '700 28px ui-monospace, SFMono-Regular, Menlo, monospace';
+        g.font = '700 32px ui-monospace, SFMono-Regular, Menlo, monospace';
         g.textAlign = 'right'; g.textBaseline = 'bottom';
+        g.shadowColor = pol.stampColor; g.shadowBlur = 10 * fit;
         g.fillStyle = pol.stampColor;
-        g.fillText(S.polaroid.dateStamp, r - 24, b - 20);
+        g.fillText(S.polaroid.dateStamp, r - 26, b - 20);
         g.restore();
       }
 
-      // Crisp recessed photo aperture bevel (dark top/left, bright bottom/right lip)
+      // Deep recessed photo aperture bevel (dark top/left, bright bottom/right paper lip)
       g.save();
-      g.strokeStyle = 'rgba(22, 16, 14, 0.34)'; g.lineWidth = 4;
+      g.strokeStyle = 'rgba(20, 14, 12, 0.46)'; g.lineWidth = 5;
       g.beginPath(); g.moveTo(l, b); g.lineTo(l, t); g.lineTo(r, t); g.stroke();
-      g.strokeStyle = 'rgba(255, 255, 255, 0.55)'; g.lineWidth = 2.5;
+      g.strokeStyle = 'rgba(255, 255, 255, 0.68)'; g.lineWidth = 3;
       g.beginPath(); g.moveTo(r, t); g.lineTo(r, b); g.lineTo(l, b); g.stroke();
       g.restore();
     }
