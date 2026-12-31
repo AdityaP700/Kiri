@@ -6,15 +6,9 @@ import { blankCanvas, free, pen } from './photo';
 import { cancelled } from './signal';
 import { EngineError, LOOP, type Design, type RecordOptions } from './types';
 
-// Condensed 4.5-second looping GIF (480px wide, 14 fps) that unwraps, gently wobbles, and folds shut.
-// Designed to stay under WhatsApp and X mobile GIF limits (~1.5-4.5 MB) with zero WASM and zero backend.
-
-const GIF_WIDTH = 480;
-const GIF_FPS = 14;
-const GIF_SECONDS = 4.5;
-const GIF_FRAMES = Math.round(GIF_SECONDS * GIF_FPS); // 63 frames
-const GIF_DELAY_MS = Math.round(1000 / GIF_FPS);      // ~71ms -> 7 centiseconds
-const GIF_COLORS = 192;
+// Condensed looping GIF that unwraps, gently wobbles, and folds shut.
+// Tuned for fast, zero-freeze encoding on Android/iOS phones and in-app browsers
+// using software-backed readback (willReadFrequently) and rgb444 LUT quantization.
 
 export async function recordGif(
   stack: Stack,
@@ -28,8 +22,17 @@ export async function recordGif(
     throw new EngineError('recording', 'the page is hidden');
   }
 
+  const isMobile = typeof window !== 'undefined'
+    && (window.matchMedia?.('(pointer: coarse)').matches && window.innerWidth <= 768);
+
+  const width = isMobile ? 360 : 480;
+  const fps = isMobile ? 10 : 12;
+  const seconds = isMobile ? 4.0 : 4.5;
+  const totalFrames = Math.round(seconds * fps);
+  const delayMs = Math.round(1000 / fps);
+  const colors = isMobile ? 128 : 160;
+
   const full = size(stack.aspect);
-  const width = GIF_WIDTH;
   const height = Math.max(2, Math.round((full.height / full.width) * width / 2) * 2);
 
   const stop = new AbortController();
@@ -40,18 +43,19 @@ export async function recordGif(
   signal?.addEventListener('abort', quit, { once: true });
 
   const canvas = blankCanvas(width, height);
-  const g = pen(canvas, { alpha: false });
+  // willReadFrequently keeps the 2D buffer in CPU RAM so getImageData never stalls the mobile GPU pipeline.
+  const g = pen(canvas, { alpha: false, willReadFrequently: true });
   const bpm = music && music !== 'none' ? MUSIC_TRACKS[music as PlayableMusicId]?.bpm ?? 96 : 96;
 
-  const pipe = new MessageChannel();
-  const rest = () => new Promise<void>(ok => { pipe.port1.onmessage = () => ok(); pipe.port2.postMessage(0); });
+  // Yield to the browser event loop so progress bars repaint smoothly and mobile WebView GC never stalls.
+  const rest = () => new Promise<void>(ok => { setTimeout(ok, 0); });
 
   try {
-    on(0);
+    on(0.02);
     // 1. Build a single shared global palette from 3 representative frames (shut, open, sway)
-    //    so LZW compresses tightly and colors never flicker across frames.
+    //    using rgb444 so LZW compresses tightly, colors never flicker, and quantization is ~5x faster.
     const keyTimes = [0.05, 2.8, 4.8];
-    const stride = 4; // sample every 4th pixel for fast palette construction
+    const stride = isMobile ? 6 : 4;
     const perFrame = Math.ceil((width * height) / stride);
     const sample = new Uint8Array(perFrame * keyTimes.length * 4);
     let out = 0;
@@ -67,22 +71,22 @@ export async function recordGif(
       }
       await rest();
     }
-    const palette = quantize(sample.subarray(0, out), GIF_COLORS, { format: 'rgb565' });
+    const palette = quantize(sample.subarray(0, out), colors, { format: 'rgb444' });
 
     // 2. Render and encode each frame cleanly on the global palette.
     const gif = GIFEncoder();
-    for (let i = 0; i < GIF_FRAMES; i++) {
+    for (let i = 0; i < totalFrames; i++) {
       failed.throwIfAborted();
-      const t = (i / GIF_FRAMES) * LOOP;
+      const t = (i / totalFrames) * LOOP;
       draw(g, stack, design, clip(t, bpm), mark);
       const rgba = g.getImageData(0, 0, width, height).data;
-      const index = applyPalette(rgba, palette, 'rgb565');
+      const index = applyPalette(rgba, palette, 'rgb444');
       gif.writeFrame(index, width, height, {
         palette: i === 0 ? palette : null,
-        delay: GIF_DELAY_MS,
+        delay: delayMs,
         repeat: 0,
       });
-      on((i + 1) / GIF_FRAMES);
+      on((i + 1) / totalFrames);
       await rest();
     }
     gif.finish();
@@ -94,7 +98,6 @@ export async function recordGif(
     }
     throw e instanceof EngineError ? e : new EngineError('recording', e instanceof Error ? e.message : String(e));
   } finally {
-    pipe.port1.close();
     document.removeEventListener('visibilitychange', hidden);
     signal?.removeEventListener('abort', quit);
     free(canvas);
