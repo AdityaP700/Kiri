@@ -359,9 +359,9 @@
   background: rgba(66, 37, 29, 0.06);
 }
 
-/* 4-Tab Craft Studio Dock */
+/* 3-Tab Craft Studio Dock */
 .sb-studio-tabs {
-  flex: none; display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px;
+  flex: none; display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px;
   padding: 7px 12px; border-bottom: 1px solid rgba(66, 37, 29, 0.10);
   background: rgba(245, 233, 216, 0.35);
 }
