@@ -84,15 +84,25 @@ function save(design: Design): void {
   try { localStorage.setItem(KEPT, JSON.stringify(design)); } catch { /* full or switched off */ }
 }
 
-/** Reliable browser download helper (attaches anchor to DOM so all browsers honour the click). */
+/** Reliable browser download helper (keeps anchor mounted briefly so Safari/Firefox/WebViews honour the click). */
 function triggerDownload(url: string, filename: string): void {
   const a = document.createElement('a');
   a.href = url;
   a.download = filename;
+  a.rel = 'noopener';
   a.style.display = 'none';
   document.body.appendChild(a);
   a.click();
-  a.remove();
+  setTimeout(() => a.remove(), 1500);
+}
+
+/** Detect iOS Safari and social in-app WebViews (X, Instagram, FB, etc.) where a.download on blob: URLs silently fails. */
+function isIOSOrInAppBrowser(): boolean {
+  if (typeof navigator === 'undefined') return false;
+  const ua = navigator.userAgent || '';
+  const isIOS = /iP(hone|ad|od)/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const isInApp = /\b(Twitter|Instagram|FBAN|FBAV|Line|Snapchat|MicroMessenger|LinkedInApp)\b/i.test(ua);
+  return isIOS || isInApp;
 }
 
 export interface ShoeboxTools {
@@ -655,17 +665,37 @@ export function createShoebox({ engine, pixelize, thumb = thumbOf, finish = 400 
       store.send({ do: 'clipReset' });
     },
 
-    async savePicture(): Promise<void> {
-      if (!engine.picture || !scene) return;
+    async savePicture(): Promise<'saved' | 'shared' | 'error'> {
+      if (!engine.picture) return 'error';
+      const targetScene = scene ?? box.scene();
       try {
-        const file = await engine.picture(scene, store.get().design);
-        const filename = file.name.replace(/^shoebox/i, 'kiri');
+        const raw = await engine.picture(targetScene, store.get().design);
+        const filename = raw.name.replace(/^shoebox/i, 'kiri');
+        const file = new File([raw], filename, { type: raw.type || 'image/png' });
+
+        // On iOS Safari and X/Instagram in-app browsers, a.download on blob: URLs is ignored;
+        // Web Share Level 2 opens the native sheet with "Save Image" straight to Photos.
+        if (isIOSOrInAppBrowser()) {
+          const nav = navigator as Navigator & { canShare?: (data: ShareData) => boolean };
+          if (typeof nav.share === 'function' && nav.canShare?.({ files: [file] })) {
+            try {
+              await nav.share({ files: [file], title: 'Kiri keepsake' });
+              store.send({ do: 'news', news: `Saved ${filename}.` });
+              return 'shared';
+            } catch (e) {
+              if ((e as Error)?.name === 'AbortError') return 'saved';
+            }
+          }
+        }
+
         const url = URL.createObjectURL(file);
         triggerDownload(url, filename);
         store.send({ do: 'news', news: `Saved ${filename}.` });
-        setTimeout(() => URL.revokeObjectURL(url), 10000);
+        setTimeout(() => URL.revokeObjectURL(url), 60_000);
+        return 'saved';
       } catch {
         store.send({ do: 'news', news: 'Could not save image. Please try again.' });
+        return 'error';
       }
     },
 

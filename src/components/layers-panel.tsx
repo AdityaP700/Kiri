@@ -65,6 +65,15 @@ function FoldIcon({ id }: { id: FoldId }) {
 export function LayersPanel({ onTogglePreview }: { onTogglePreview?: () => void }) {
   const [panelScope, animate] = useAnimate();
   const [tab, setTab] = useState<StudioTab>('details');
+  const [imgState, setImgState] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
+
+  const handleSaveImage = async () => {
+    if (imgState === 'saving') return;
+    setImgState('saving');
+    const res = await shoebox.savePicture();
+    setImgState(res === 'error' ? 'error' : 'saved');
+    window.setTimeout(() => setImgState('idle'), 2200);
+  };
 
   useEffect(() => {
     const el = panelScope.current as HTMLElement | null;
@@ -479,15 +488,15 @@ export function LayersPanel({ onTogglePreview }: { onTogglePreview?: () => void 
             >
               GIF
             </button>
-            {clip.url ? (
-              <a href={clip.url} download={clip.filename.replace(/^shoebox/i, 'kiri')} className="sb-btn-still" data-testid="clip-save">
-                Again
-              </a>
-            ) : (
-              <button type="button" className="sb-btn-still" data-testid="clip-save" onClick={() => void shoebox.savePicture()}>
-                Image
-              </button>
-            )}
+            <button
+              type="button"
+              className="sb-btn-still"
+              data-testid="clip-save"
+              disabled={imgState === 'saving'}
+              onClick={() => void handleSaveImage()}
+            >
+              {imgState === 'saving' ? 'Saving…' : imgState === 'saved' ? 'Saved ✓' : imgState === 'error' ? 'Try again' : 'Image'}
+            </button>
           </div>
         )}
         {clip.problem && (
