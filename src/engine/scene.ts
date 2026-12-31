@@ -1,6 +1,6 @@
 import type { Depth } from './cut';
 import { OW, WIDTH, type Sheet, type Stack } from './draw';
-import { detectFaces } from './face';
+import { conditionHumanDepth, detectFaces, segmentPerson } from './face';
 import { freeSheet, makeLayers, type Material } from './layers';
 import { blankCanvas, free, pen } from './photo';
 import { deriveParallaxPlanes, gridForPreset, pixelizeToCanvas, type FaceBox, type PixelPresetId } from './pixelize';
@@ -88,24 +88,28 @@ export async function cutScene(
   let pix: HTMLCanvasElement | null = null;
   let gradedWhole: HTMLCanvasElement | null = null;
   try {
+    // Detect human faces & person silhouette once (runs in ~5-8ms via self-hosted MediaPipe WASM)
+    // so the paper cutter NEVER slices through a face/nose/glasses and traces cleanly around humans.
+    const [faces, personMask] = await Promise.all([
+      face ? Promise.resolve([face]) : detectFaces(source.photo),
+      segmentPerson(source.photo),
+    ]);
+    const safeDepth = conditionHumanDepth(source.depth, source.photo.width, source.photo.height, faces, personMask);
+
     if (isPolaroidPreset(preset)) {
       pix = polaroidToCanvas(source.photo, preset);
       if (source.whole) gradedWhole = polaroidToCanvas(source.whole, preset);
-      const material: Material = { photo: pix, depth: source.depth, whole: gradedWhole };
+      const material: Material = { photo: pix, depth: safeDepth, whole: gradedWhole };
       const { layers, busyTop, flat } = await makeLayers(material, design, signal);
       const now = new Date();
       const stamp = `'${String(now.getFullYear()).slice(-2)}`;
       return new PaperScene(aspect, layers, busyTop, source, flat, undefined, { preset, dateStamp: stamp });
     }
-    let smallestFace = face;
-    if (preset !== 'original' && !smallestFace) {
-      const faces = await detectFaces(source.photo);
-      if (faces.length > 0) smallestFace = faces[0];
-    }
+    const smallestFace = face ?? faces[0];
     const cells = preset === 'original' ? undefined : gridForPreset(source.photo.width, source.photo.height, preset, smallestFace);
     const material: Material = preset === 'original'
-      ? source
-      : { photo: (pix = pixelizeToCanvas(source.photo, preset, smallestFace)), depth: source.depth, whole: null, cells };
+      ? { photo: source.photo, depth: safeDepth, whole: source.whole }
+      : { photo: (pix = pixelizeToCanvas(source.photo, preset, smallestFace)), depth: safeDepth, whole: null, cells };
     const { layers, busyTop, flat } = await makeLayers(material, design, signal);
     const planes = preset !== 'original' && flat ? deriveParallaxPlanes(material.photo) : undefined;
     return new PaperScene(aspect, layers, busyTop, source, flat, planes);
