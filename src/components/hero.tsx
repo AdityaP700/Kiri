@@ -1,7 +1,7 @@
 'use client';
 import { startTransition, useCallback, useEffect, useRef, useState, ViewTransition, type ReactNode } from 'react';
 import { useAnimate } from 'motion/react-mini';
-import { COLLAGE_TEMPLATES, composeCollage, isPolaroidPreset, looks, prefetchHelper, type CollageTemplateId, type HueId } from '@/engine';
+import { COLLAGE_TEMPLATES, composeCollage, isPolaroidPreset, looks, MUSIC_TRACKS, MUSIC_TRACK_LIST, prefetchHelper, type CollageTemplateId, type HueId } from '@/engine';
 import { Flight } from './flight';
 import { LayersPanel } from './layers-panel';
 import { Nav } from './nav';
@@ -122,6 +122,8 @@ export function Shoebox({ children }: { children?: ReactNode }) {
   const illustrated = useShoebox(s => s.illustrated);
   const pixelPreset = useShoebox(s => s.pixelPreset);
   const clip = useShoebox(s => s.clip);
+  const music = useShoebox(s => s.music);
+  const musicPlaying = useShoebox(s => s.musicPlaying);
   const over = useShoebox(s => s.over);
   const news = useShoebox(s => s.news);
 
@@ -446,16 +448,19 @@ export function Shoebox({ children }: { children?: ReactNode }) {
                         <polyline points="7 10 12 15 17 10" />
                         <line x1="12" y1="15" x2="12" y2="3" />
                       </svg>
-                      <span>Download</span>
+                      <span>Save</span>
                     </button>
                   )}
-                  {boxPhase === 'open' && !working && (
+                  {!working && (
                     <button
                       type="button"
                       className="sb-cmd-primary"
-                      onClick={() => goToView('b')}
+                      onClick={() => { setQuickSaveOpen(false); setCollageOpen(false); goToView('b'); }}
                     >
-                      Customize &rarr;
+                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                        <path d="M12 3l1.8 4.8L18.5 9.5l-4.7 1.7L12 16l-1.8-4.8-4.7-1.7 4.7-1.7L12 3z" />
+                      </svg>
+                      <span>Customize &rarr;</span>
                     </button>
                   )}
                 </span>
@@ -514,7 +519,7 @@ export function Shoebox({ children }: { children?: ReactNode }) {
                 </p>
               )}
 
-              {/* Inline Quick-Save drawer right on the homepage (zero navigation required) */}
+              {/* Inline Quick-Save card right on the homepage: pick celebration music, save Video/GIF/Image, or jump to Craft Studio */}
               {(quickSaveOpen || clip.recording) && !working && (
                 <div className="sb-quick-save" role="region" aria-label="Quick download options">
                   {clip.recording ? (
@@ -524,15 +529,65 @@ export function Shoebox({ children }: { children?: ReactNode }) {
                     </div>
                   ) : (
                     <>
-                      <button type="button" className="sb-qs-btn is-primary" onClick={() => void shoebox.recordClip()}>
-                        8s Video (with music)
-                      </button>
-                      <button type="button" className="sb-qs-btn" onClick={() => void shoebox.recordGif()}>
-                        4.5s GIF
-                      </button>
-                      <button type="button" className="sb-qs-btn" onClick={() => void shoebox.savePicture()}>
-                        Image
-                      </button>
+                      <div className="sb-qs-music">
+                        <div className="sb-music-head">
+                          <span className="sb-music-label">
+                            {music === 'none' ? 'Video music · Silent' : `Video music · ${MUSIC_TRACKS[music].mood}`}
+                          </span>
+                          <button
+                            type="button"
+                            className="sb-music-play"
+                            aria-pressed={musicPlaying}
+                            onClick={() => shoebox.toggleMusicPreview()}
+                          >
+                            {musicPlaying ? 'Pause' : 'Preview'}
+                          </button>
+                        </div>
+                        <div className="sb-music-pills" role="group" aria-label="Choose video music">
+                          <button
+                            type="button"
+                            className="sb-music-pill"
+                            aria-pressed={music === 'none'}
+                            onClick={() => shoebox.setMusic('none')}
+                          >
+                            Silent
+                          </button>
+                          {MUSIC_TRACK_LIST.map(t => (
+                            <button
+                              key={t.id}
+                              type="button"
+                              className="sb-music-pill"
+                              aria-pressed={music === t.id}
+                              onClick={() => shoebox.setMusic(t.id, true)}
+                            >
+                              {t.name}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+
+                      <div className="sb-qs-actions">
+                        <button type="button" className="sb-qs-btn is-primary" onClick={() => void shoebox.recordClip()}>
+                          {music === 'none' ? '8s Video (silent)' : `8s Video · ${MUSIC_TRACKS[music].name}`}
+                        </button>
+                        <button type="button" className="sb-qs-btn" onClick={() => void shoebox.recordGif()}>
+                          4.5s GIF
+                        </button>
+                        <button type="button" className="sb-qs-btn" onClick={() => void shoebox.savePicture()}>
+                          Image
+                        </button>
+                      </div>
+
+                      <div className="sb-qs-hook">
+                        <span>Want custom folds, paper colors, or a message?</span>
+                        <button
+                          type="button"
+                          className="sb-qs-hook-btn"
+                          onClick={() => { setQuickSaveOpen(false); goToView('b'); }}
+                        >
+                          Open Craft Studio &rarr;
+                        </button>
+                      </div>
                     </>
                   )}
                 </div>
