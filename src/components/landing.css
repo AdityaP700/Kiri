@@ -268,29 +268,36 @@
 
 /* Quick Color Inkwell Strip below Plate in State B */
 .sb-quick-inkwells {
-  display: flex; align-items: center; justify-content: center; gap: 14px;
-  padding: 8px 16px; border-radius: 999px; width: fit-content; margin: 0 auto;
-  background: rgba(255, 251, 244, 0.9); border: 1px solid rgba(66, 37, 29, 0.14);
-  box-shadow: 0 3px 10px rgba(66, 37, 29, 0.06);
+  display: flex; align-items: center; justify-content: center; gap: 16px;
+  padding: 10px 22px; border-radius: 999px; width: fit-content; margin: 0 auto;
+  background: rgba(255, 251, 244, 0.94); border: 1.5px solid rgba(66, 37, 29, 0.16);
+  box-shadow: 0 4px 14px rgba(66, 37, 29, 0.08);
+}
+[data-sky="night"] .sb-quick-inkwells {
+  background: rgba(24, 36, 56, 0.66);
+  backdrop-filter: blur(12px);
+  border-color: rgba(206, 226, 248, 0.22);
 }
 .sb-quick-ink-label {
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  font-size: 10.5px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase;
+  font-size: 11px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase;
   color: var(--ink-muted);
 }
-.sb-quick-ink-dots { display: inline-flex; align-items: center; gap: 8px; }
+[data-sky="night"] .sb-quick-ink-label { color: rgba(242, 246, 252, 0.8); }
+.sb-quick-ink-dots { display: inline-flex; align-items: center; gap: 10px; }
 .sb-quick-ink-btn {
-  width: 26px; height: 26px; padding: 0; border-radius: 50%; border: 2px solid transparent;
+  width: 34px; height: 34px; padding: 0; border-radius: 50%; border: 2px solid transparent;
   background: transparent; display: grid; place-items: center; cursor: pointer;
   transition: transform 140ms ease, border-color 140ms ease;
 }
-.sb-quick-ink-btn:hover { transform: scale(1.12); }
-.sb-quick-ink-btn[aria-pressed="true"] { border-color: var(--terracotta); transform: scale(1.1); }
+.sb-quick-ink-btn:hover { transform: scale(1.14); }
+.sb-quick-ink-btn[aria-pressed="true"] { border-color: var(--terracotta); transform: scale(1.12); }
+[data-sky="night"] .sb-quick-ink-btn[aria-pressed="true"] { border-color: #A7EBD6; }
 .sb-inkwell-dot {
-  width: 18px; height: 18px; border-radius: 50%;
+  width: 24px; height: 24px; border-radius: 50%;
   background: var(--swatch-bg, var(--terracotta));
   border: 1.5px solid rgba(66, 37, 29, 0.35);
-  box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.12);
+  box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.14);
 }
 [data-view="b"] .sb-diorama-frame {
   width: min(460px, 68%); height: calc(100% - 28px);
@@ -365,10 +372,13 @@
 }
 .sb-studio-section { display: flex; flex-direction: column; gap: 10px; }
 
-/* Photo | Pixel Craft Segmented Switch inside Studio */
+/* Photo | Polaroid | Pixel Craft Segmented Switch inside Studio */
 .sb-finish-seg {
-  display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 3px;
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 3px;
   background: var(--bg-parchment); border: 1px solid var(--border-paper); border-radius: 10px;
+}
+.sb-stock-note {
+  margin: -2px 0 2px; font-size: 11.5px; line-height: 1.35; color: var(--ink-muted);
 }
 .sb-finish-btn {
   min-height: 36px; border: 0; border-radius: 7px; background: transparent;
@@ -943,12 +953,13 @@
 
 /* ---- 21st.dev-inspired Unified Command Drop Pill (State A) ---- */
 .sb-drop-area {
-  width: 100%; max-width: 650px; margin: 16px auto 0;
+  width: 100%; max-width: 540px; margin: 16px auto 0;
   display: flex; flex-direction: column; align-items: center;
 }
 .sb-cmd-bar {
-  position: relative; width: 100%; min-height: 58px; padding: 6px 7px 6px 20px;
-  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  position: relative; width: fit-content; min-width: min(100%, 420px); max-width: 100%;
+  min-height: 54px; padding: 6px 7px 6px 16px;
+  display: flex; align-items: center; justify-content: space-between; gap: 20px;
   background: rgba(255, 253, 249, 0.96); color: var(--ink-brown);
   border: 1.5px solid rgba(66, 37, 29, 0.22); border-radius: 999px;
   box-shadow: 0 8px 26px rgba(66, 37, 29, 0.11), 0 2px 0 rgba(66, 37, 29, 0.08);

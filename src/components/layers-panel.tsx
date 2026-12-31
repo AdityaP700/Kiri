@@ -2,8 +2,8 @@
 import { useEffect, useState } from 'react';
 import { useAnimate } from 'motion/react-mini';
 import {
-  engine, looks, PIXEL_PRESETS, PIXEL_PRESET_LIST,
-  type DecorationId, type Design, type EdgeId, type FoldId, type HueId, type PaperId, type PixelPresetId,
+  engine, isPolaroidPreset, looks, PIXEL_PRESETS, PIXEL_PRESET_LIST, POLAROID_PRESETS, POLAROID_PRESET_LIST,
+  type DecorationId, type Design, type EdgeId, type FoldId, type PaperId, type PixelArtPresetId, type PixelPresetId,
 } from '@/engine';
 import { shoebox } from './shoebox';
 import type { EffectKey } from './store';
@@ -86,7 +86,8 @@ export function LayersPanel() {
   const sheets = useShoebox(s => s.sheets);
 
   const canRecord = typeof window !== 'undefined' ? engine.canRecord() : 'mp4';
-  const isConverted = pixelPreset !== 'original';
+  const isPolaroid = isPolaroidPreset(pixelPreset);
+  const isPixelArt = pixelPreset !== 'original' && !isPolaroid;
 
   const selectTab = (nextTab: StudioTab) => {
     setTab(nextTab);
@@ -152,12 +153,12 @@ export function LayersPanel() {
         {tab === 'finish' && (
           <div className="sb-studio-section">
             <p className="sb-sub-label">Keepsake finish</p>
-            <div className="sb-finish-seg" role="group" aria-label="Photo or Pixel Craft">
+            <div className="sb-finish-seg" role="group" aria-label="Photo, Polaroid, or Pixel Craft">
               <button
                 type="button"
                 className="sb-finish-btn"
                 data-testid="pixel-original"
-                aria-pressed={!isConverted}
+                aria-pressed={pixelPreset === 'original'}
                 onClick={() => void shoebox.setPixelPreset('original')}
               >
                 Photo
@@ -165,17 +166,47 @@ export function LayersPanel() {
               <button
                 type="button"
                 className="sb-finish-btn"
+                data-testid="pixel-polaroid"
+                aria-pressed={isPolaroid}
+                onClick={() => void shoebox.setPixelPreset(isPolaroid ? pixelPreset : 'polaroid600')}
+              >
+                Polaroid
+              </button>
+              <button
+                type="button"
+                className="sb-finish-btn"
                 data-testid="pixel-converted"
-                aria-pressed={isConverted}
-                onClick={() => void shoebox.setPixelPreset(isConverted ? pixelPreset : 'storybook')}
+                aria-pressed={isPixelArt}
+                onClick={() => void shoebox.setPixelPreset(isPixelArt ? pixelPreset : 'storybook')}
               >
                 Pixel Craft
               </button>
             </div>
 
-            {isConverted && (
+            {isPolaroid && (
               <>
-                <p className="sb-sub-label">Pixel palette ({PIXEL_PRESETS[pixelPreset].name})</p>
+                <p className="sb-sub-label">Film stock &middot; {POLAROID_PRESETS[pixelPreset].name}</p>
+                <div className="sb-chip-row" role="group" aria-label="Polaroid film stocks">
+                  {POLAROID_PRESET_LIST.map(p => (
+                    <button
+                      key={p.id}
+                      type="button"
+                      className="sb-pill"
+                      data-testid={`polaroid-${p.id}`}
+                      aria-pressed={pixelPreset === p.id}
+                      onClick={() => void shoebox.setPixelPreset(p.id)}
+                    >
+                      {p.name}
+                    </button>
+                  ))}
+                </div>
+                <p className="sb-stock-note">{POLAROID_PRESETS[pixelPreset].tagline}</p>
+              </>
+            )}
+
+            {isPixelArt && (
+              <>
+                <p className="sb-sub-label">Pixel palette ({PIXEL_PRESETS[pixelPreset as PixelArtPresetId].name})</p>
                 <div className="sb-chip-row" role="group" aria-label="Pixel-art presets">
                   {PIXEL_PRESET_LIST.map(p => (
                     <button
@@ -192,25 +223,6 @@ export function LayersPanel() {
                 </div>
               </>
             )}
-
-            <p className="sb-sub-label">Paper hue &middot; {looks.hues[design.hue].name}</p>
-            <div className="sb-inkwell-grid" role="group" aria-label="Paper hues">
-              {(Object.entries(looks.hues) as [HueId, { name: string }][]).map(([id, h]) => (
-                <button
-                  key={id}
-                  type="button"
-                  className="sb-inkwell"
-                  data-testid={`hue-${id}`}
-                  aria-pressed={design.hue === id}
-                  aria-label={h.name}
-                  title={h.name}
-                  onClick={() => void shoebox.change({ hue: id })}
-                >
-                  <span className="sb-inkwell-dot" data-hue={id} aria-hidden="true" />
-                  <span className="sb-inkwell-name">{h.name}</span>
-                </button>
-              ))}
-            </div>
 
             <p className="sb-sub-label">Origami fold &middot; {looks.folds[design.fold]}</p>
             <div className="sb-fold-grid" role="group" aria-label="Box folds">

@@ -6,13 +6,18 @@ import { fonts } from './fonts';
 import { helperTotalBytes, prefetchHelper } from './helper';
 import { looks } from './looks';
 import { blankCanvas, free, loadImage, openPhoto, pen, print } from './photo';
-import { PIXEL_PRESETS, PIXEL_PRESET_LIST, type PixelPresetId } from './pixelize';
+import { PIXEL_PRESETS, PIXEL_PRESET_LIST, type PixelArtPresetId, type PixelPresetId } from './pixelize';
+import { isPolaroidPreset, POLAROID_PRESETS, POLAROID_PRESET_LIST, type PolaroidPresetId } from './polaroid';
 import { cutScene, ours, PaperScene, Source } from './scene';
 import { asEngineError, check } from './signal';
 import type { Design, Engine, Progress, SampleId, Scene } from './types';
 
 export * from './types';
-export { looks, helperTotalBytes, prefetchHelper, PIXEL_PRESETS, PIXEL_PRESET_LIST, type PixelPresetId };
+export {
+  looks, helperTotalBytes, prefetchHelper,
+  PIXEL_PRESETS, PIXEL_PRESET_LIST, type PixelArtPresetId, type PixelPresetId,
+  isPolaroidPreset, POLAROID_PRESETS, POLAROID_PRESET_LIST, type PolaroidPresetId,
+};
 
 let running: AbortController | null = null;
 
