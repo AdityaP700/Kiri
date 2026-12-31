@@ -413,12 +413,17 @@ export function LayersPanel() {
 
         {clip.url ? (
           <a href={clip.url} download={clip.filename.replace(/^shoebox/i, 'kiri')} className="sb-btn-still" data-testid="clip-save">
-            Save clip
+            Download clip again ({clip.filename.replace(/^shoebox/i, 'kiri')})
           </a>
         ) : (
           <button type="button" className="sb-btn-still" data-testid="clip-save" onClick={() => void shoebox.savePicture()}>
             Download image
           </button>
+        )}
+        {clip.problem && (
+          <p className="sb-share-hint" role="alert">
+            Recording interrupted. Keep this tab open and try again.
+          </p>
         )}
       </div>
     </aside>
