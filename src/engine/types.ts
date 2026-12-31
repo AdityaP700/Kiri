@@ -10,7 +10,12 @@ export type DecorationId =
   | 'year' | 'fireworks' | 'confetti' | 'fans' | 'lights' | 'snow'
   | 'trees' | 'snowman' | 'cranes' | 'stars' | 'lanterns' | 'tulips' | 'clouds';
 export type EdgeId = 'none' | 'thin' | 'thick' | 'torn';
-export type SampleId = 'boats' | 'coffee' | 'house' | 'nyc' | 'singapore' | 'paris' | 'alps' | 'kyoto' | 'santorini' | 'venice' | 'fuji' | 'jaipur';
+export type SampleId =
+  | 'boats' | 'coffee' | 'house'
+  | 'nyc' | 'singapore' | 'paris' | 'alps' | 'kyoto' | 'santorini' | 'venice' | 'fuji' | 'jaipur'
+  | 'konark' | 'delhi' | 'agra' | 'mumbai' | 'chennai' | 'hyderabad'
+  | 'karnataka' | 'kerala' | 'kashmir' | 'guwahati' | 'arunachal' | 'mizoram'
+  | 'meghalaya' | 'manipur' | 'kolkata' | 'varanasi' | 'mp' | 'jharkhand';
 
 /** Safe to keep in localStorage. Never add photo data here. */
 export interface Design {

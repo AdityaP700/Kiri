@@ -41,7 +41,10 @@ export const NEWER = 'newer';
 
 export function depthOf(photo: HTMLCanvasElement, on: (p: Progress) => void, signal: AbortSignal): Promise<Depth> {
   if (signal.aborted) return Promise.reject(cancelled());
-  const k = 350 / Math.max(photo.width, photo.height), w = Math.round(photo.width * k / 14) * 14, h = Math.round(photo.height * k / 14) * 14;
+  // ViT self-attention scales quadratically with patches: 224px on mobile is ~5x faster than 350px while keeping clean paper-cut layers.
+  const isMobile = typeof window !== 'undefined' && (window.matchMedia?.('(pointer: coarse)').matches || window.innerWidth <= 768);
+  const maxDim = isMobile ? 224 : 350;
+  const k = maxDim / Math.max(photo.width, photo.height), w = Math.max(56, Math.round(photo.width * k / 14) * 14), h = Math.max(56, Math.round(photo.height * k / 14) * 14);
   const small = blankCanvas(w, h), x = pen(small, { willReadFrequently: true });
   x.imageSmoothingQuality = 'high'; x.drawImage(photo, 0, 0, w, h);
   const { data: rgba } = x.getImageData(0, 0, w, h); free(small);

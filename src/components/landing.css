@@ -913,9 +913,37 @@
 /* ---- Magic UI-inspired Uniform Postcard Dock + Floating Pop-Up Preview (State A) ---- */
 .sb-dock-wrap {
   position: relative;
-  margin-top: 14px; width: 100%; max-width: 1040px;
-  display: flex; justify-content: center;
+  margin-top: 12px; width: 100%; max-width: 1040px;
+  display: flex; flex-direction: column; align-items: center; gap: 7px;
   overflow: visible;
+}
+.sb-region-tabs {
+  display: inline-flex; align-items: center; gap: 3px; max-width: 100%;
+  overflow-x: auto; scrollbar-width: none;
+  padding: 3px 4px; border-radius: 999px;
+  background: rgba(255, 251, 244, 0.88);
+  border: 1px solid rgba(66, 37, 29, 0.14);
+}
+.sb-region-tabs::-webkit-scrollbar { display: none; }
+[data-sky="night"] .sb-region-tabs {
+  background: rgba(24, 36, 56, 0.72);
+  border-color: rgba(206, 226, 248, 0.20);
+}
+.sb-region-pill {
+  flex: none; border: 0; border-radius: 999px; cursor: pointer;
+  background: transparent; color: var(--ink-muted);
+  padding: 4px 11px; min-height: 26px;
+  font: 600 11.5px var(--font-sans); white-space: nowrap;
+  transition: background-color 140ms ease, color 140ms ease;
+}
+.sb-region-pill:hover { color: var(--ink-brown); }
+.sb-region-pill[aria-selected="true"] {
+  background: var(--ink-brown); color: var(--bg-ivory);
+}
+[data-sky="night"] .sb-region-pill { color: rgba(242, 246, 252, 0.74); }
+[data-sky="night"] .sb-region-pill:hover { color: #F2F6FC; }
+[data-sky="night"] .sb-region-pill[aria-selected="true"] {
+  background: #DCF6EC; color: #162834;
 }
 .sb-dock-popover {
   position: absolute; bottom: calc(100% + 16px); z-index: 30;
