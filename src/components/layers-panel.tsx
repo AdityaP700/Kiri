@@ -19,7 +19,7 @@ const EFFECT_ITEMS: readonly { key: EffectKey; label: string }[] = [
 
 const COUNTS: readonly Design['count'][] = [0, 2, 3, 4, 5, 6];
 
-type StudioTab = 'finish' | 'paper' | 'details' | 'music';
+type StudioTab = 'details' | 'paper' | 'finish' | 'music';
 
 /** Crisp miniature origami fold geometry icons so users see the fold shape before clicking. */
 function FoldIcon({ id }: { id: FoldId }) {
@@ -64,7 +64,7 @@ function FoldIcon({ id }: { id: FoldId }) {
 
 export function LayersPanel({ onTogglePreview }: { onTogglePreview?: () => void }) {
   const [panelScope, animate] = useAnimate();
-  const [tab, setTab] = useState<StudioTab>('finish');
+  const [tab, setTab] = useState<StudioTab>('details');
 
   useEffect(() => {
     const el = panelScope.current as HTMLElement | null;
@@ -136,17 +136,17 @@ export function LayersPanel({ onTogglePreview }: { onTogglePreview?: () => void 
         </div>
       </div>
 
-      {/* 4-Tab Studio Dock */}
+      {/* 4-Tab Studio Dock: Details -> Paper -> Finish -> Music */}
       <div className="sb-studio-tabs" role="tablist" aria-label="Customization sections">
         <button
           type="button"
           role="tab"
-          data-testid="tab-paper"
+          data-testid="tab-inside"
           className="sb-studio-tab"
-          aria-selected={tab === 'finish'}
-          onClick={() => selectTab('finish')}
+          aria-selected={tab === 'details'}
+          onClick={() => selectTab('details')}
         >
-          Finish
+          Details
         </button>
         <button
           type="button"
@@ -160,12 +160,12 @@ export function LayersPanel({ onTogglePreview }: { onTogglePreview?: () => void 
         <button
           type="button"
           role="tab"
-          data-testid="tab-inside"
+          data-testid="tab-paper"
           className="sb-studio-tab"
-          aria-selected={tab === 'details'}
-          onClick={() => selectTab('details')}
+          aria-selected={tab === 'finish'}
+          onClick={() => selectTab('finish')}
         >
-          Details
+          Finish
         </button>
         <button
           type="button"
@@ -270,39 +270,6 @@ export function LayersPanel({ onTogglePreview }: { onTogglePreview?: () => void 
                   <span>{label}</span>
                 </button>
               ))}
-            </div>
-
-            <label className="sb-sub-label" htmlFor="finish-ribbon-message">Ribbon message</label>
-            <input
-              id="finish-ribbon-message"
-              type="text"
-              className="sb-input"
-              data-testid="message"
-              dir="auto"
-              maxLength={48}
-              placeholder="Write on the ribbon…"
-              value={design.line}
-              onChange={e => void shoebox.change({ line: e.target.value }, false)}
-            />
-
-            <p className="sb-sub-label">Curated looks</p>
-            <div className="sb-chip-row" role="group" aria-label="Ready-made looks">
-              {looks.ready.map(r => {
-                const active = design.fold === r.style.fold && design.hue === r.style.hue && design.paper === r.style.paper;
-                return (
-                  <button
-                    key={r.id}
-                    type="button"
-                    className="sb-pill"
-                    data-testid={`box-${r.id}`}
-                    aria-pressed={active}
-                    onClick={() => void shoebox.applyReadyBox(r.id)}
-                  >
-                    <span className="sb-swatch-dot" data-hue={r.style.hue} aria-hidden="true" />
-                    {r.name}
-                  </button>
-                );
-              })}
             </div>
           </div>
         )}

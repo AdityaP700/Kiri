@@ -21,10 +21,11 @@ async function load(files: HelperFile[]): Promise<ort.InferenceSession> {
   const [model, wasm] = await getHelper(files, part => { if (part === 1 || part - told >= .004) { told = part; say({ step: 'fetching', part }); } });
   ort.env.logLevel = 'error';
   ort.env.wasm.wasmBinary = wasm;
-  // Multi-threaded WASM multiplies arena RAM on 4-6 GB Android phones (Samsung Galaxy OOM).
-  // Use 1 thread on <=6 GB devices so inference stays well within mobile browser RAM limits.
+  // Multi-threaded WASM multiplies arena RAM on 4-6 GB Android phones & iOS Safari (which omits deviceMemory).
+  // Use 1 thread on touch/<=6 GB devices so inference stays well within mobile browser RAM limits.
   const mem = (navigator as Navigator & { deviceMemory?: number }).deviceMemory;
-  const lowRam = typeof mem === 'number' && mem <= 6;
+  const isTouch = typeof navigator !== 'undefined' && (navigator.maxTouchPoints ?? 0) > 1;
+  const lowRam = isTouch || (typeof mem === 'number' && mem <= 6);
   ort.env.wasm.numThreads = self.crossOriginIsolated && !lowRam ? Math.min(4, navigator.hardwareConcurrency || 1) : 1;
   const made = await ort.InferenceSession.create(model, { executionProviders: ['wasm'] });
   ort.env.wasm.wasmBinary = undefined;
