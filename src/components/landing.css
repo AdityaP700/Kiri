@@ -1263,9 +1263,11 @@
 
 @media (max-width: 900px) {
   [data-view="b"] .sb-workspace {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     gap: 18px;
   }
+  [data-view="b"] .sb-plate-wrap,
+  [data-view="b"] .sb-panel { min-width: 0; max-width: 100%; }
   [data-view="b"] .sb-plate { height: clamp(340px, 48svh, 460px); }
   [data-view="b"] .sb-diorama-frame { width: min(360px, 78%); height: calc(100% - 20px); }
   [data-view="b"] .frame { width: min(92%, calc(290px / var(--ratio, 0.88))); }
@@ -1306,15 +1308,22 @@
   .sb-hero-head h1 { font-size: clamp(28px, 8.2vw, 34px); line-height: 1.08; }
   .sb-subhead { font-size: 14.5px; line-height: 22px; }
   .sb-workspace { margin-top: 14px; }
-  [data-view="b"] .sb-workspace { grid-template-columns: 1fr; gap: 16px; }
+  [data-view="b"] .sb-workspace { grid-template-columns: minmax(0, 1fr); gap: 16px; }
   [data-view="b"] .sb-plate { height: 320px; }
   [data-view="b"] .sb-diorama-frame { width: min(296px, 84%); height: calc(100% - 18px); }
   [data-view="b"] .frame { width: min(92cqw, calc(92cqh / var(--ratio, 0.88))); }
-  [data-view="b"] .sb-panel { height: auto; max-height: none; }
+  [data-view="b"] .sb-panel { height: auto; max-height: none; width: 100%; min-width: 0; }
   .sb-editor-head { flex-direction: column; align-items: flex-start; gap: 8px; margin-bottom: 12px; }
   .sb-editor-actions { width: 100%; justify-content: space-between; }
   .sb-editor-title { font-size: 22px; white-space: normal; }
-  .sb-quick-inkwells { padding: 6px 12px; gap: 8px; max-width: 100%; }
+  .sb-quick-inkwells {
+    padding: 6px 10px; gap: 4px; max-width: 100%;
+    overflow-x: auto; scrollbar-width: none;
+  }
+  .sb-quick-inkwells::-webkit-scrollbar { display: none; }
+  .sb-quick-ink-dots { gap: 5px; }
+  .sb-quick-ink-btn { width: 32px; height: 32px; flex: none; }
+  .sb-inkwell-dot { width: 22px; height: 22px; }
   .sb-quick-ink-label { display: none; }
   .sb-fold-grid { grid-template-columns: repeat(3, 1fr); }
   .sb-plate { height: 276px; border-radius: 16px; }
@@ -1331,6 +1340,22 @@
   .sb-drop-bar-label { font-size: 15px; }
   .sb-layer-body { padding: 4px 14px 14px 18px; }
   .sb-footer { padding: 0 16px; font-size: 12px; }
+}
+
+/* ---- Compact Android / Small Phone Guard (320px – 380px, e.g. Oppo A6, iPhone SE) ---- */
+@media (max-width: 380px) {
+  .sb-nav { padding: 0 10px; gap: 4px; }
+  .sb-brand { font-size: 16.5px; gap: 5px; }
+  .sb-nav-right { gap: 4px; }
+  .sb-nav-sky-pill .sb-mode-seg { padding: 3px 8px; font-size: 11px; }
+  .sb-nav-cta { padding: 0 9px; font-size: 11.5px; }
+  .sb-stage-shell { padding: 8px 12px 16px; }
+  .sb-quick-inkwells { padding: 5px 8px; }
+  .sb-quick-ink-dots { gap: 4px; }
+  .sb-quick-ink-btn { width: 30px; height: 30px; }
+  .sb-inkwell-dot { width: 20px; height: 20px; }
+  .sb-studio-body { padding: 12px; }
+  .sb-panel-head { padding: 0 12px; }
 }
 
 /* ---- View Transitions (State A -> B only, 320ms with var(--spring-drops)) ---- */
