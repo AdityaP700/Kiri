@@ -30,8 +30,8 @@ export async function shapes(request: CutRequest): Promise<Cut> {
   try {
     const answer = await ask({ do: 'cut', request });
     if ('cut' in answer) return answer.cut;
-    throw new Error('error' in answer ? answer.error : 'odd answer');
-  } catch (e) { if (e === LOST) return cutSheets(request); throw e; }
+    return cutSheets(request);
+  } catch { return cutSheets(request); }
 }
 
 /** Decodes and shrinks a large photo. Shrinking would hold up the page for a moment if done there. */
@@ -39,6 +39,9 @@ export async function decode(file: Blob, options: ImageBitmapOptions): Promise<I
   try {
     const answer = await ask({ do: 'open', file, options });
     if ('bitmap' in answer) return answer.bitmap;
-    throw new Error('error' in answer ? answer.error : 'odd answer');
-  } catch (e) { if (e === LOST) return createImageBitmap(file, options); throw e; }
+    return createImageBitmap(file, options);
+  } catch {
+    try { return await createImageBitmap(file, options); }
+    catch { return createImageBitmap(file); }
+  }
 }
