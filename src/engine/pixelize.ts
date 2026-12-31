@@ -5,16 +5,19 @@
  * Runs 100% on-device; never stores or transmits photo data.
  */
 
-export type PixelPresetId =
-  | 'original'
+import { isPolaroidPreset, type PolaroidPresetId } from './polaroid';
+
+export type PixelArtPresetId =
   | 'storybook'
   | 'winter'
   | 'retroXmas'
   | 'cozyLights'
   | 'classic16';
 
+export type PixelPresetId = 'original' | PixelArtPresetId | PolaroidPresetId;
+
 export interface PixelPresetConfig {
-  id: Exclude<PixelPresetId, 'original'>;
+  id: PixelArtPresetId;
   name: string;
   tagline: string;
   /** Target long-edge pixel count. */
@@ -57,7 +60,7 @@ const RETRO_XMAS_PALETTE: readonly (readonly [number, number, number])[] = [
   '#496A54', '#2B4234', '#8B859A', '#D9CBE1',
 ].map(hexToRgb);
 
-export const PIXEL_PRESETS: Readonly<Record<Exclude<PixelPresetId, 'original'>, PixelPresetConfig>> = {
+export const PIXEL_PRESETS: Readonly<Record<PixelArtPresetId, PixelPresetConfig>> = {
   storybook: {
     id: 'storybook',
     name: 'Storybook Pixels',
@@ -520,7 +523,7 @@ export interface FaceBox {
 export function gridForPreset(
   sw: number,
   sh: number,
-  presetId: Exclude<PixelPresetId, 'original'>,
+  presetId: PixelArtPresetId,
   face?: FaceBox,
 ): { w: number; h: number } {
   const preset = PIXEL_PRESETS[presetId];
@@ -554,7 +557,7 @@ export function pixelizeToCanvas(
   const sh = 'naturalHeight' in source ? source.naturalHeight || source.height : source.height;
   const out = document.createElement('canvas');
 
-  if (presetId === 'original') {
+  if (presetId === 'original' || isPolaroidPreset(presetId)) {
     out.width = sw;
     out.height = sh;
     out.getContext('2d')?.drawImage(source, 0, 0, sw, sh);

@@ -1,7 +1,7 @@
 'use client';
 import { startTransition, useCallback, useEffect, useRef, useState, ViewTransition, type ReactNode } from 'react';
 import { useAnimate } from 'motion/react-mini';
-import { looks, prefetchHelper, type HueId } from '@/engine';
+import { isPolaroidPreset, looks, prefetchHelper, type HueId } from '@/engine';
 import { Flight } from './flight';
 import { LayersPanel } from './layers-panel';
 import { Nav } from './nav';
@@ -289,8 +289,18 @@ export function Shoebox({ children }: { children?: ReactNode }) {
                     <button
                       type="button"
                       className="sb-mode-seg"
-                      aria-pressed={pixelPreset !== 'original'}
-                      onClick={() => void shoebox.setPixelPreset(pixelPreset === 'original' ? 'storybook' : pixelPreset)}
+                      aria-pressed={isPolaroidPreset(pixelPreset)}
+                      onClick={() => void shoebox.setPixelPreset(isPolaroidPreset(pixelPreset) ? pixelPreset : 'polaroid600')}
+                    >
+                      Polaroid
+                    </button>
+                    <button
+                      type="button"
+                      className="sb-mode-seg"
+                      aria-pressed={pixelPreset !== 'original' && !isPolaroidPreset(pixelPreset)}
+                      onClick={() => void shoebox.setPixelPreset(
+                        pixelPreset !== 'original' && !isPolaroidPreset(pixelPreset) ? pixelPreset : 'storybook',
+                      )}
                     >
                       Pixel Craft
                     </button>

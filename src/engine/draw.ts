@@ -1,5 +1,6 @@
 import { clamp, fold, smooth, type Box, type Piece, type Point, type SealAt } from './folds';
 import { hues, looks } from './looks';
+import { POLAROID_PRESETS, type PolaroidPresetId } from './polaroid';
 import { LOOP, type DecorationId, type Design, type PaperId, type Seal, type View } from './types';
 
 // Draws the box: folded flaps, walls, paper layers and decorations, as seen from a moving eye.
@@ -20,6 +21,8 @@ export interface Stack {
   sheetsFor?(width: number): readonly Sheet[];
   /** Optional three Sobel-derived parallax planes (far z=0.85, mid z=0.5, near z=0.2) for zero-model drift. */
   readonly planes?: readonly HTMLCanvasElement[];
+  /** Optional Polaroid instant-film craft metadata (renders cardstock frame, vignette, sheen & chin caption). */
+  readonly polaroid?: { preset: PolaroidPresetId; dateStamp?: string };
 }
 
 export const WIDTH = 1080;
@@ -158,7 +161,31 @@ function paint(g: CanvasRenderingContext2D, S: Stack, D: Design, v: View): void 
   /* box resting on the page */
   g.fillStyle = INK(.2); g.beginPath(); g.roundRect(l - RIM + 16, t - RIM + 22, OW + RIM * 2, OH + RIM * 2, 6); g.fill();
   paper.behind.forEach(drawPiece);
-  g.fillStyle = L.rim; g.beginPath(); g.roundRect(l - RIM, t - RIM, OW + RIM * 2, OH + RIM * 2, 6); g.fill();
+  const pol = S.polaroid ? POLAROID_PRESETS[S.polaroid.preset] : null;
+  const polK = pol ? smooth(clamp(v.open / .35)) : 0;
+  const pSide = RIM + (54 - RIM) * polK;
+  const pTop = RIM + (50 - RIM) * polK;
+  const pChin = RIM + (152 - RIM) * polK;
+  if (pol) {
+    // Tactile off-white Polaroid cardstock body expanding cleanly from the folded envelope
+    g.save();
+    g.shadowColor = INK(.22); g.shadowBlur = 20 * fit; g.shadowOffsetX = 4 * fit; g.shadowOffsetY = 9 * fit;
+    const cardGrad = g.createLinearGradient(l - pSide, t - pTop, r + pSide, b + pChin);
+    cardGrad.addColorStop(0, pol.cardTop);
+    cardGrad.addColorStop(1, pol.cardBottom);
+    g.fillStyle = cardGrad;
+    g.beginPath(); g.roundRect(l - pSide, t - pTop, OW + pSide * 2, OH + pTop + pChin, 6); g.fill();
+    g.restore();
+    // Subtle crisp paper rim highlight
+    g.save();
+    g.strokeStyle = 'rgba(255,255,255,0.68)'; g.lineWidth = 2;
+    g.beginPath(); g.roundRect(l - pSide + 1, t - pTop + 1, OW + pSide * 2 - 2, OH + pTop + pChin - 2, 5); g.stroke();
+    g.strokeStyle = INK(.10); g.lineWidth = 1.5;
+    g.beginPath(); g.roundRect(l - pSide, t - pTop, OW + pSide * 2, OH + pTop + pChin, 6); g.stroke();
+    g.restore();
+  } else {
+    g.fillStyle = L.rim; g.beginPath(); g.roundRect(l - RIM, t - RIM, OW + RIM * 2, OH + RIM * 2, 6); g.fill();
+  }
 
   if (v.open > .02) {
     g.save(); g.beginPath(); g.rect(l, t, OW, OH); g.clip();
@@ -354,29 +381,97 @@ function paint(g: CanvasRenderingContext2D, S: Stack, D: Design, v: View): void 
 
     const above = g.createLinearGradient(0, t, 0, t + 60); above.addColorStop(0, INK(.42)); above.addColorStop(1, INK(0)); g.fillStyle = above; g.fillRect(l, t, OW, 60);
     const beside = g.createLinearGradient(l, 0, l + 44, 0); beside.addColorStop(0, INK(.32)); beside.addColorStop(1, INK(0)); g.fillStyle = beside; g.fillRect(l, t, 44, OH);
+
+    if (pol) {
+      // Soft radial instant-film vignette inside photo aperture
+      const rad = Math.hypot(OW, OH) * 0.56;
+      const vig = g.createRadialGradient(cx, cy, rad * 0.48, cx, cy, rad);
+      vig.addColorStop(0, 'rgba(20,12,8,0)');
+      vig.addColorStop(1, 'rgba(20,12,8,0.22)');
+      g.fillStyle = vig; g.fillRect(l, t, OW, OH);
+
+      // Subtle parallax glossy instant-film sheen
+      const sheenX = cx + v.x * 160;
+      const sheen = g.createLinearGradient(sheenX - OW * 0.55, t, sheenX + OW * 0.45, b);
+      sheen.addColorStop(0, 'rgba(255,255,255,0)');
+      sheen.addColorStop(0.46, 'rgba(255,255,255,0.075)');
+      sheen.addColorStop(0.54, 'rgba(255,255,255,0)');
+      sheen.addColorStop(1, 'rgba(255,255,255,0)');
+      g.fillStyle = sheen; g.fillRect(l, t, OW, OH);
+
+      // Authentic instant-film "developing" milky wash clearing as box opens
+      const dev = smooth(clamp((v.open - .12) / .88));
+      const haze = (1 - dev) ** 1.6 * 0.80;
+      if (haze > 0.01) {
+        g.fillStyle = `rgba(210, 218, 212, ${haze.toFixed(3)})`;
+        g.fillRect(l, t, OW, OH);
+      }
+
+      // Subtle amber quartz date stamp at bottom-right of aperture
+      if (S.polaroid?.dateStamp && dev > 0.5) {
+        g.save();
+        g.globalAlpha = smooth(clamp((dev - .5) / .5));
+        g.font = '700 28px ui-monospace, SFMono-Regular, Menlo, monospace';
+        g.textAlign = 'right'; g.textBaseline = 'bottom';
+        g.fillStyle = pol.stampColor;
+        g.fillText(S.polaroid.dateStamp, r - 24, b - 20);
+        g.restore();
+      }
+
+      // Crisp recessed photo aperture bevel (dark top/left, bright bottom/right lip)
+      g.save();
+      g.strokeStyle = 'rgba(22, 16, 14, 0.34)'; g.lineWidth = 4;
+      g.beginPath(); g.moveTo(l, b); g.lineTo(l, t); g.lineTo(r, t); g.stroke();
+      g.strokeStyle = 'rgba(255, 255, 255, 0.55)'; g.lineWidth = 2.5;
+      g.beginPath(); g.moveTo(r, t); g.lineTo(r, b); g.lineTo(l, b); g.stroke();
+      g.restore();
+    }
     g.restore();
   }
   paper.front.forEach(drawPiece); if (v.seal !== false) drawSeal(paper.seal);
 
-  /* message strip */
+  /* message strip (or handwritten-style Sharpie caption directly on Polaroid chin) */
   const words = D.line.trim();
   if (words) {
-    let fs = 58; const font = () => { g.font = `700 ${fs}px ${LETTERS}`; };
-    font(); g.textAlign = 'center'; g.textBaseline = 'middle'; g.direction = RTL.test(words) ? 'rtl' : 'ltr';
-    const wide = g.measureText(words).width; if (wide > 800) { fs *= 800 / wide; font(); }
-    const w = Math.min(wide, 800) / 2 + 58, y = b + 98;
-    lifted(8, 12, () => {
-      g.beginPath(); g.moveTo(cx - w - 26, y - 46); g.lineTo(cx + w + 26, y - 50); g.lineTo(cx + w, y - 2); g.lineTo(cx + w + 26, y + 46);
-      g.lineTo(cx - w - 26, y + 50); g.lineTo(cx - w, y + 2); g.closePath();
-    }, CREAM);
-    g.fillStyle = L.wall2; g.fillText(words, cx, y + 2);
-    if (v.focus === 'text') {
+    if (pol && polK > 0.35) {
+      let fs = 54;
+      const font = () => { g.font = `italic 700 ${fs}px "Fraunces", Georgia, serif`; };
+      font(); g.textAlign = 'center'; g.textBaseline = 'middle'; g.direction = RTL.test(words) ? 'rtl' : 'ltr';
+      const wide = g.measureText(words).width; if (wide > 780) { fs *= 780 / wide; font(); }
+      const y = b + pChin * 0.54;
       g.save();
-      g.strokeStyle = '#B94735';
-      g.lineWidth = Math.max(3, 2 / fit);
-      const pad = 3 / fit;
-      g.strokeRect(cx - w - 26 - pad, y - 50 - pad, (w + 26 + pad) * 2, 100 + pad * 2);
+      g.globalAlpha = smooth(clamp((polK - .35) / .55));
+      g.translate(cx, y);
+      g.rotate(-0.011);
+      g.fillStyle = 'rgba(42, 36, 34, 0.88)';
+      g.fillText(words, 0, 0);
       g.restore();
+      if (v.focus === 'text') {
+        g.save();
+        g.strokeStyle = '#B94735';
+        g.lineWidth = Math.max(3, 2 / fit);
+        const w = Math.min(wide, 780) / 2 + 28;
+        g.strokeRect(cx - w, y - 36, w * 2, 72);
+        g.restore();
+      }
+    } else if (!pol) {
+      let fs = 58; const font = () => { g.font = `700 ${fs}px ${LETTERS}`; };
+      font(); g.textAlign = 'center'; g.textBaseline = 'middle'; g.direction = RTL.test(words) ? 'rtl' : 'ltr';
+      const wide = g.measureText(words).width; if (wide > 800) { fs *= 800 / wide; font(); }
+      const w = Math.min(wide, 800) / 2 + 58, y = b + 98;
+      lifted(8, 12, () => {
+        g.beginPath(); g.moveTo(cx - w - 26, y - 46); g.lineTo(cx + w + 26, y - 50); g.lineTo(cx + w, y - 2); g.lineTo(cx + w + 26, y + 46);
+        g.lineTo(cx - w - 26, y + 50); g.lineTo(cx - w, y + 2); g.closePath();
+      }, CREAM);
+      g.fillStyle = L.wall2; g.fillText(words, cx, y + 2);
+      if (v.focus === 'text') {
+        g.save();
+        g.strokeStyle = '#B94735';
+        g.lineWidth = Math.max(3, 2 / fit);
+        const pad = 3 / fit;
+        g.strokeRect(cx - w - 26 - pad, y - 50 - pad, (w + 26 + pad) * 2, 100 + pad * 2);
+        g.restore();
+      }
     }
   }
   if (v.focus === 'frame') {
@@ -384,7 +479,7 @@ function paint(g: CanvasRenderingContext2D, S: Stack, D: Design, v: View): void 
     g.strokeStyle = '#B94735';
     g.lineWidth = Math.max(3, 2 / fit);
     const pad = 3 / fit;
-    g.strokeRect(l - RIM - pad, t - RIM - pad, OW + (RIM + pad) * 2, OH + (RIM + pad) * 2);
+    g.strokeRect(l - pSide - pad, t - pTop - pad, OW + (pSide + pad) * 2, OH + pTop + pChin + pad * 2);
     g.restore();
   }
 }

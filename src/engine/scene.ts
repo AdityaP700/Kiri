@@ -4,6 +4,7 @@ import { detectFaces } from './face';
 import { freeSheet, makeLayers, type Material } from './layers';
 import { blankCanvas, free, pen } from './photo';
 import { deriveParallaxPlanes, gridForPreset, pixelizeToCanvas, type FaceBox, type PixelPresetId } from './pixelize';
+import { isPolaroidPreset, polaroidToCanvas, type PolaroidPresetId } from './polaroid';
 import { EngineError, type Design, type Scene } from './types';
 
 /** The photo and its depth, shared by every cut made from them. */
@@ -43,6 +44,7 @@ export class PaperScene implements Scene, Stack {
     readonly source: Source | null = null,
     readonly flat = false,
     readonly planes?: readonly HTMLCanvasElement[],
+    readonly polaroid?: { preset: PolaroidPresetId; dateStamp?: string },
   ) {
     this.layers = layers; source?.hold();
   }
@@ -84,7 +86,17 @@ export async function cutScene(
 ): Promise<PaperScene> {
   source.hold();
   let pix: HTMLCanvasElement | null = null;
+  let gradedWhole: HTMLCanvasElement | null = null;
   try {
+    if (isPolaroidPreset(preset)) {
+      pix = polaroidToCanvas(source.photo, preset);
+      if (source.whole) gradedWhole = polaroidToCanvas(source.whole, preset);
+      const material: Material = { photo: pix, depth: source.depth, whole: gradedWhole };
+      const { layers, busyTop, flat } = await makeLayers(material, design, signal);
+      const now = new Date();
+      const stamp = `'${String(now.getFullYear()).slice(-2)}`;
+      return new PaperScene(aspect, layers, busyTop, source, flat, undefined, { preset, dateStamp: stamp });
+    }
     let smallestFace = face;
     if (preset !== 'original' && !smallestFace) {
       const faces = await detectFaces(source.photo);
@@ -99,6 +111,7 @@ export async function cutScene(
     return new PaperScene(aspect, layers, busyTop, source, flat, planes);
   } finally {
     if (pix) free(pix);
+    if (gradedWhole) free(gradedWhole);
     source.release();
   }
 }

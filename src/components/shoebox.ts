@@ -1,5 +1,5 @@
 import {
-  engine, EngineError, looks, pixelizeScene,
+  engine, EngineError, isPolaroidPreset, looks, pixelizeScene,
   type DecorationId, type Design, type Engine, type PixelPresetId, type SampleId, type Scene,
 } from '@/engine';
 import type { ProblemKind } from '@/content/words';
@@ -290,7 +290,14 @@ export function createShoebox({ engine, pixelize, thumb = thumbOf, finish = 400 
         if (mine !== cuts || scene !== from) { fresh.dispose(); return; }
         swap(fresh);
         store.send({ do: 'recut', sheets: fresh.sheets, ratio: ratioOf(fresh) });
-        store.send({ do: 'news', news: preset === 'original' ? 'Switched to Photo. Open the box to view.' : 'Switched to Pixel Craft. Open the box to view.' });
+        store.send({
+          do: 'news',
+          news: preset === 'original'
+            ? 'Switched to Photo. Open the box to view.'
+            : isPolaroidPreset(preset)
+              ? 'Switched to Polaroid film. Open the box to watch it develop.'
+              : 'Switched to Pixel Craft. Open the box to view.',
+        });
       } catch { /* keep current scene */ }
       finally {
         if (mine === cuts) store.send({ do: 'pixelizing', active: false });
