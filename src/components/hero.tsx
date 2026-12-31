@@ -400,7 +400,7 @@ export function Shoebox({ children }: { children?: ReactNode }) {
                       </svg>
                     </span>
                     <span className="sb-cmd-text">
-                      {working ? 'Cutting your keepsake\u2026' : over ? 'Let go anywhere' : 'Add a photo'}
+                      {working ? 'Cutting your keepsake\u2026' : over ? 'Let go anywhere' : photo === 'mine' ? 'Change photo' : 'Add a photo'}
                     </span>
                   </span>
                   {!working && (
@@ -509,18 +509,6 @@ export function Shoebox({ children }: { children?: ReactNode }) {
                     </button>
                   ))}
                 </div>
-              )}
-
-              {/* Inline post-upload status highlight (not a pop-up): change photo, download, or customize */}
-              {photo === 'mine' && !working && (
-                <p className="sb-uploaded-hint" role="status">
-                  <mark className="sb-inline-mark">Photo ready</mark>{' '}
-                  <button type="button" className="sb-inline-link" onClick={() => setQuickSaveOpen(true)}>Download</button>
-                  {' · '}
-                  <button type="button" className="sb-inline-link" onClick={() => goToView('b')}>Customize</button>
-                  {' · '}
-                  <button type="button" className="sb-inline-link" onClick={choose}>Change photo</button>
-                </p>
               )}
 
               {/* Inline Quick-Save card right on the homepage: pick celebration music, save Video/GIF/Image, or jump to Craft Studio */}
