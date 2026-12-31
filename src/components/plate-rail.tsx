@@ -1,96 +1,72 @@
 'use client';
-import { useEffect, useRef, useState } from 'react';
-import { helperTotalBytes } from '@/engine';
+import { useEffect, useState } from 'react';
 import { useShoebox } from './use-shoebox';
 
-const MB_FMT = new Intl.NumberFormat('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
-const MS_FMT = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 });
+const FETCH_BEATS = [
+  'Warming up the paper studio · first time only',
+  'Preparing local depth scissors · stays on your device',
+  'Almost ready to cut your keepsake',
+] as const;
+
+const CRAFT_BEATS = [
+  'Tracing your photo’s depth',
+  'Separating foreground & sky',
+  'Hand-cutting the paper layers',
+  'Scoring the 3D origami folds',
+  'Tucking it inside your keepsake',
+] as const;
 
 /**
- * Byte-accurate, tabular-figure mono rail flush inside the plate's bottom edge.
- * Uses Number Ticker easing with an explicit prefers-reduced-motion branch.
- * Never shows a spinner, never fakes a timer, never guesses a total.
+ * Tactile paper-craft progress rail flush inside the plate's bottom edge.
+ * Replaces technical millisecond/MB readouts with engaging craft story beats
+ * and a smooth progress bar driven by real engine progress.
  */
 export function PlateRail() {
   const job = useShoebox(s => s.job);
   const view = useShoebox(s => s.view);
   const problem = useShoebox(s => s.problem);
-  const totalBytes = typeof window !== 'undefined' ? helperTotalBytes() : 0;
-  const totalMB = totalBytes > 0 ? Math.ceil(totalBytes / 1e6) : 0;
-
-  // Monotonic byte counter eased toward real part (direct set under reduced motion).
-  const targetMB = job?.step === 'fetching' && totalBytes > 0 ? (job.part * totalBytes) / 1e6 : 0;
-  const [shownMB, setShownMB] = useState(0);
-  const maxSeenRef = useRef(0);
-
-  useEffect(() => {
-    if (job?.step !== 'fetching') {
-      maxSeenRef.current = 0;
-      const t = setTimeout(() => setShownMB(0), 0);
-      return () => clearTimeout(t);
-    }
-    const nextTarget = Math.max(maxSeenRef.current, targetMB);
-    maxSeenRef.current = nextTarget;
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      const t = setTimeout(() => setShownMB(nextTarget), 0);
-      return () => clearTimeout(t);
-    }
-    let raf = 0;
-    const step = () => {
-      setShownMB(prev => {
-        const diff = nextTarget - prev;
-        if (Math.abs(diff) < 0.05) return nextTarget;
-        raf = requestAnimationFrame(step);
-        return prev + diff * 0.25;
-      });
-    };
-    raf = requestAnimationFrame(step);
-    return () => cancelAnimationFrame(raf);
-  }, [job?.step, targetMB]);
-
-  // Real elapsed cut milliseconds for cached visits (skip display if < 120ms).
-  const cutStartRef = useRef<number | null>(null);
-  const [elapsedMs, setElapsedMs] = useState(0);
-
-  useEffect(() => {
-    if (!job || job.step === 'fetching') {
-      cutStartRef.current = null;
-      const t = setTimeout(() => setElapsedMs(0), 0);
-      return () => clearTimeout(t);
-    }
-    if (cutStartRef.current === null) cutStartRef.current = performance.now();
-    const id = window.setInterval(() => {
-      if (cutStartRef.current !== null) {
-        setElapsedMs(Math.round(performance.now() - cutStartRef.current));
-      }
-    }, 60);
-    return () => clearInterval(id);
-  }, [job]);
 
   const isFetching = !problem && job?.step === 'fetching';
-  const isCutting = !problem && !!job && job.step !== 'fetching' && elapsedMs >= 120;
+  const isCrafting = !problem && !!job && job.step !== 'fetching';
+  const [beatIdx, setBeatIdx] = useState(0);
+
+  useEffect(() => {
+    if (!isFetching && !isCrafting) {
+      const t = setTimeout(() => setBeatIdx(0), 0);
+      return () => clearTimeout(t);
+    }
+    const interval = isFetching ? 2400 : 1550;
+    const id = window.setInterval(() => {
+      setBeatIdx(i => i + 1);
+    }, interval);
+    return () => clearInterval(id);
+  }, [isFetching, isCrafting]);
 
   if (isFetching) {
-    const pct = Math.max(0, Math.min(100, (job?.part ?? 0) * 100));
+    const pct = Math.max(8, Math.min(96, (job?.part ?? 0) * 100));
+    const line = FETCH_BEATS[beatIdx % FETCH_BEATS.length];
     return (
-      <div className="sb-plate-rail sb-plate-rail-progress" role="status" aria-live="polite">
-        <span>FETCHING CUTTER</span>
-        {totalMB > 0 && (
-          <span>{MB_FMT.format(shownMB)} / {totalMB} MB</span>
-        )}
+      <div className="sb-plate-rail sb-plate-rail-craft" role="status" aria-live="polite">
+        <span className="sb-rail-items">
+          <i className="sb-rail-pulse" aria-hidden="true" />
+          <span key={line} className="sb-rail-beat">{line}</span>
+        </span>
         <span className="sb-rail-bar" style={{ width: `${pct.toFixed(1)}%` }} aria-hidden="true" />
       </div>
     );
   }
 
-  if (isCutting) {
+  if (isCrafting) {
+    const pct = Math.max(14, Math.min(98, (job?.at ?? 0.35) * 100));
+    const stepOffset = job?.step === 'cutting' ? 2 : job?.step === 'looking' ? 1 : 0;
+    const line = CRAFT_BEATS[(stepOffset + beatIdx) % CRAFT_BEATS.length];
     return (
-      <div className="sb-plate-rail" role="status" aria-live="polite">
+      <div className="sb-plate-rail sb-plate-rail-craft" role="status" aria-live="polite">
         <span className="sb-rail-items">
-          <span>CUTTING</span>
-          <i className="sb-rail-dot" aria-hidden="true" />
-          <span>{MS_FMT.format(elapsedMs)} MS</span>
+          <i className="sb-rail-pulse" aria-hidden="true" />
+          <span key={line} className="sb-rail-beat">{line}</span>
         </span>
+        <span className="sb-rail-bar" style={{ width: `${pct.toFixed(1)}%` }} aria-hidden="true" />
       </div>
     );
   }
