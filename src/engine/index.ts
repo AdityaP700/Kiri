@@ -26,6 +26,21 @@ export {
 
 let running: AbortController | null = null;
 
+/** Zero-memory geometric depth fallback if ONNX WASM hits a mobile OOM; MediaPipe still cuts humans cleanly on top. */
+function fallbackDepth(canvas: HTMLCanvasElement): Depth {
+  const w = 96, h = Math.max(48, Math.round(96 * canvas.height / Math.max(1, canvas.width)));
+  const d = new Float32Array(w * h);
+  for (let y = 0; y < h; y++) {
+    const v = y / Math.max(1, h - 1);
+    for (let x = 0; x < w; x++) {
+      const u = (x / Math.max(1, w - 1)) - 0.5;
+      // Gentle ground-to-sky depth + subtle center focus
+      d[y * w + x] = Math.min(0.75, 0.14 + v * 0.42 + Math.max(0, 0.18 - u * u * 0.45));
+    }
+  }
+  return { d, w, h };
+}
+
 async function cutPhoto(file: Blob, design: Design, on: (p: Progress) => void, signal?: AbortSignal): Promise<Scene> {
   running?.abort(NEWER);
   const job = running = new AbortController(), quit = () => job.abort('asked');
@@ -37,7 +52,15 @@ async function cutPhoto(file: Blob, design: Design, on: (p: Progress) => void, s
     tell({ step: 'opening' });
     const opened = await openPhoto(file, job.signal);
     kept = [opened.canvas, opened.whole];
-    const depth = await depthOf(opened.canvas, tell, job.signal);
+    let depth: Depth;
+    try {
+      depth = await depthOf(opened.canvas, tell, job.signal);
+    } catch (e) {
+      // Preserve explicit cancellation and offline helper-download errors; gracefully rescue WASM OOM / runtime errors.
+      const err = asEngineError(e);
+      if (err.code === 'cancelled' || err.code === 'helper-download') throw err;
+      depth = fallbackDepth(opened.canvas);
+    }
     tell({ step: 'cutting' });
     const scene = await cutScene(new Source(opened.canvas, depth, opened.whole), opened.aspect, design, job.signal);
     kept = [];
